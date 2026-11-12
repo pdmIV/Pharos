@@ -1,0 +1,59 @@
+# Architecture
+
+The application is a local modular monolith: FastAPI, synchronous SQLAlchemy sessions, SQLite, and a React/TypeScript/Vite/Tailwind interface. It deliberately has no scheduler, external notifications, authentication service, worker queue, or distributed infrastructure.
+
+## Processing boundary
+
+```mermaid
+flowchart TD
+    A[Snapshot bundle / optional Terms Cockpit / local Git / approved live URL] --> B[Normalize visible sections and paragraphs]
+    B --> C[Immutable source versions in SQLite]
+    C --> D[Hash check and deterministic section/paragraph diff]
+    D --> E[Rule-based old/new topic classification]
+    E --> F{Explicit AI request and textual changes?}
+    F -->|No| I[Persist textual report]
+    F -->|Yes| G[Provider adapter: focused excerpts and JSON schema]
+    G --> H[Validate exact quotes, IDs, versions and taxonomy]
+    H -->|Valid| I
+    H -->|Invalid| J[One retry; retain diff if still invalid]
+    J --> I
+    I --> K[REST API and React dashboard]
+```
+
+`PolicyVersionProvider` isolates acquisition. `SnapshotProvider` verifies raw SHA-256 against the bundled manifest, then normalizes complete commit-pinned source documents. Its default startup path is offline. `TermsCockpitProvider` accepts an explicitly initialized library client. `GitArchiveProvider` reads a configured local checkout without shell interpolation or network operations. `LiveWebsiteProvider` accepts only exact operator-approved HTTPS URLs, rejects private DNS addresses and redirects, bounds time and bytes, and deduplicates normalized content. Explicit CLI imports send all these sources through the same store and replay pipeline.
+
+## Persistence and evidence
+
+SQLite contains `Service`, `Policy`, `PolicyVersion`, `ChangeEvent`, `ChangeItem`, and `AnalysisResult`. Source versions have a unique `(policy_id, version_id)` identity and cannot be overwritten with different source content. Original content, raw hash, normalized hash, complete sections, paragraph positions, retrieval time, capture time, and available repository/commit metadata are retained. Identical text at distinct historical commits is preserved as separate historical evidence; repeated live fetches deduplicate by normalized hash.
+
+Section IDs derive from headings with occurrence suffixes; paragraph IDs use their position inside that version's section. **A clause reference is only meaningful together with its policy and version ID.** Headings also have citation identifiers ending in `-heading`. Paragraph insertions can renumber subsequent clause IDs; the report always includes both version-specific identifiers.
+
+The comparator anchors matching headings, disambiguates repeated headings with text similarity, aligns remaining sections above a fixed similarity threshold, and uses `SequenceMatcher` opcodes within each matched section. Adjacent replaced paragraphs form a single change item, preserving all their exact evidence IDs. Neighboring paragraphs provide context. It handles added, removed, renamed, and reordered sections without assigning legal significance.
+
+## Interpretation and cost controls
+
+AI is off by default. No API credentials or model names are hardcoded. A chat-completions-compatible provider consumes focused excerpts and a strict output schema. A separate LLM-produced category list allows comparison with lexical classification. The analysis provider contract can be implemented for another API without changing detection or storage.
+
+Outputs must cite every changed clause on both sides with exact quotes, valid IDs, and the correct versions. Invalid schema, categories, evidence or transport responses receive at most one retry. Invalid interpretations remain unavailable, never dashboard claims. Referential validity does not establish that a model's conclusions logically follow from the evidence.
+
+Audit storage includes full submitted excerpts, actual system prompt, output schema, model and endpoint identity (without credentials), algorithm and prompt versions, configuration, raw attempt responses, validation failures, timestamps, aggregate token usage, latency and configured cost estimates. Failed responses count toward reported token costs where usage is available. Cache keys include inputs, hashes, model, endpoint, prompt/schema and relevant configuration. Both successful and unavailable results are cached to prevent repeated charges for unchanged experiments.
+
+Per-change input limits, a per-report change count limit, request timeout, response token limit and one retry bound resource use. Reports run synchronously, sequentially, and are intended for local research. Large replays may take time; scheduling and background execution are future work.
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Safe runtime/AI capability status |
+| `GET /api/services` | Imported services |
+| `GET /api/policies` | Policy identity and provenance |
+| `GET /api/policies/{id}/versions` | Chronological capture metadata |
+| `GET /api/policies/{id}/versions/{version}` | Original content and complete normalized evidence |
+| `GET /api/policies/{id}/changes` | Up to 50 recent saved comparisons for a policy |
+| `GET /api/changes` | Up to 50 recent comparisons across policies |
+| `POST /api/replay` | Persist a deterministic or LLM-assisted replay |
+| `GET /api/replay/{id}` | Retrieve a persisted report |
+| `POST /api/analysis` | Analyze an existing report; body `{"replay_id":"..."}` |
+| `GET /api/analysis/{id}` | Retrieve one per-change interpretation audit record |
+
+Replay responses contain source versions, deterministic changes, heuristic labels, validated interpretations, errors and timings. `completed` means the requested processing finished; it does not imply that AI was requested or available. `partial` retains useful text evidence when interpretation is unavailable. Errors consistently use `{"error":{"code":"...","message":"..."}}`. OpenAPI at `/docs` describes typed replay/analysis contracts. FastAPI serves the production frontend at `/`; Vite development uses a same-origin API proxy.

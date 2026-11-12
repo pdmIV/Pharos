@@ -1,0 +1,175 @@
+{
+  "timestamp": "2026-11-12T23:49:30.148974+00:00",
+  "mode": "deterministic",
+  "dataset_sha256": "bb794b4b07eb7d6dd162ffb5b368c2e2e26e3198caa169978bf25d02d78f61f6",
+  "normalizer_version": "visible-paragraphs-v1",
+  "diff_version": "sections-sequence-v1",
+  "prompt_version": "grounded-change-v1",
+  "reference_status": "Draft authored regression expectations; not a human-reviewed benchmark",
+  "metrics": {
+    "cases": 9,
+    "text_change_precision": 1.0,
+    "text_change_recall": 1.0,
+    "classification_exact_match": 1.0,
+    "evidence_reference_validity": 1.0,
+    "human_explanation_accuracy": null
+  },
+  "cases": [
+    {
+      "case_id": "sharing",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "advertising_and_tracking",
+        "third_party_data_sharing"
+      ],
+      "detected_categories": [
+        "advertising_and_tracking",
+        "third_party_data_sharing"
+      ],
+      "valid_text_evidence": 2,
+      "text_evidence_count": 2,
+      "deterministic_latency_ms": 1.617
+    },
+    {
+      "case_id": "arbitration",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "mandatory_arbitration"
+      ],
+      "detected_categories": [
+        "mandatory_arbitration"
+      ],
+      "valid_text_evidence": 2,
+      "text_evidence_count": 2,
+      "deterministic_latency_ms": 0.307
+    },
+    {
+      "case_id": "termination",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "unilateral_termination"
+      ],
+      "detected_categories": [
+        "unilateral_termination"
+      ],
+      "valid_text_evidence": 2,
+      "text_evidence_count": 2,
+      "deterministic_latency_ms": 0.197
+    },
+    {
+      "case_id": "retention",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "data_retention"
+      ],
+      "detected_categories": [
+        "data_retention"
+      ],
+      "valid_text_evidence": 2,
+      "text_evidence_count": 2,
+      "deterministic_latency_ms": 0.125
+    },
+    {
+      "case_id": "advertising",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "advertising_and_tracking",
+        "user_consent"
+      ],
+      "detected_categories": [
+        "advertising_and_tracking",
+        "user_consent"
+      ],
+      "valid_text_evidence": 1,
+      "text_evidence_count": 1,
+      "deterministic_latency_ms": 0.143
+    },
+    {
+      "case_id": "administrative",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [],
+      "detected_categories": [],
+      "valid_text_evidence": 2,
+      "text_evidence_count": 2,
+      "deterministic_latency_ms": 0.126
+    },
+    {
+      "case_id": "formatting",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [],
+      "detected_categories": [],
+      "valid_text_evidence": 0,
+      "text_evidence_count": 0,
+      "deterministic_latency_ms": 0.004
+    },
+    {
+      "case_id": "unchanged",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [],
+      "detected_categories": [],
+      "valid_text_evidence": 0,
+      "text_evidence_count": 0,
+      "deterministic_latency_ms": 0.001
+    },
+    {
+      "case_id": "deletion",
+      "provenance": "synthetic",
+      "reference_review_status": "pending_human_review",
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "classification_exact_match": true,
+      "expected_categories": [
+        "data_deletion_rights",
+        "personal_data_collection"
+      ],
+      "detected_categories": [
+        "data_deletion_rights",
+        "personal_data_collection"
+      ],
+      "valid_text_evidence": 1,
+      "text_evidence_count": 1,
+      "deterministic_latency_ms": 0.182
+    }
+  ]
+}

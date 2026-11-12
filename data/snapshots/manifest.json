@@ -1,0 +1,125 @@
+[
+  {
+    "policy_id": "claude-privacy",
+    "service_name": "Claude.ai",
+    "policy_type": "Privacy Policy",
+    "source_url": "https://www.anthropic.com/legal/privacy",
+    "repository": "https://github.com/OpenTermsArchive/genai-contrib-versions",
+    "document_path": "Claude.ai/Privacy Policy.md",
+    "provenance": "real_archive",
+    "versions": [
+      {
+        "version_id": "691572eb6a8ced6405903440c66c69d43e6e5f9b",
+        "commit_hash": "691572eb6a8ced6405903440c66c69d43e6e5f9b",
+        "timestamp": "2025-08-16T00:32:05Z",
+        "file": "claude-privacy-691572eb6a8ced6405903440c66c69d43e6e5f9b.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/691572eb6a8ced6405903440c66c69d43e6e5f9b/Claude.ai/Privacy%20Policy.md",
+        "raw_sha256": "8db4f65a250de11ceaf845902c1ce662eb9aad56195ee3a9e840674ded534dd9",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/691572eb6a8ced6405903440c66c69d43e6e5f9b"
+      },
+      {
+        "version_id": "e59bf71c68398878e7d12ccdf99d89af5f0984ed",
+        "commit_hash": "e59bf71c68398878e7d12ccdf99d89af5f0984ed",
+        "timestamp": "2025-08-29T00:32:02Z",
+        "file": "claude-privacy-e59bf71c68398878e7d12ccdf99d89af5f0984ed.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/e59bf71c68398878e7d12ccdf99d89af5f0984ed/Claude.ai/Privacy%20Policy.md",
+        "raw_sha256": "9685569ac2ab0269f480eb0a211b1665fc945f5fb72037bf99ad866d95824c87",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/e59bf71c68398878e7d12ccdf99d89af5f0984ed"
+      },
+      {
+        "version_id": "fbbd2e2147b110541defa83ebf177c4807e1dabe",
+        "commit_hash": "fbbd2e2147b110541defa83ebf177c4807e1dabe",
+        "timestamp": "2026-11-06T07:02:05Z",
+        "file": "claude-privacy-fbbd2e2147b110541defa83ebf177c4807e1dabe.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/fbbd2e2147b110541defa83ebf177c4807e1dabe/Claude.ai/Privacy%20Policy.md",
+        "raw_sha256": "895d5d51e70240bf84049ed191c7140f2e14ccbf01338e55b871955a5311c578",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/fbbd2e2147b110541defa83ebf177c4807e1dabe"
+      },
+      {
+        "version_id": "9669375badcfeacbc45650fa346fea002709951e",
+        "commit_hash": "9669375badcfeacbc45650fa346fea002709951e",
+        "timestamp": "2026-11-09T07:02:13Z",
+        "file": "claude-privacy-9669375badcfeacbc45650fa346fea002709951e.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/9669375badcfeacbc45650fa346fea002709951e/Claude.ai/Privacy%20Policy.md",
+        "raw_sha256": "58da0d4a40f1320f941ed3f678d634bf17218955dd61c371cd63b88439b74ae2",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/9669375badcfeacbc45650fa346fea002709951e"
+      }
+    ]
+  },
+  {
+    "policy_id": "claude-terms",
+    "service_name": "Claude.ai",
+    "policy_type": "Terms of Service",
+    "source_url": "https://www.anthropic.com/legal/consumer-terms",
+    "repository": "https://github.com/OpenTermsArchive/genai-contrib-versions",
+    "document_path": "Claude.ai/Terms of Service.md",
+    "provenance": "real_archive",
+    "versions": [
+      {
+        "version_id": "8f977d4aa5d313245f0efa1aed195c673fec8eda",
+        "commit_hash": "8f977d4aa5d313245f0efa1aed195c673fec8eda",
+        "timestamp": "2025-08-01T00:32:05Z",
+        "file": "claude-terms-8f977d4aa5d313245f0efa1aed195c673fec8eda.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/8f977d4aa5d313245f0efa1aed195c673fec8eda/Claude.ai/Terms%20of%20Service.md",
+        "raw_sha256": "8deb00a725b584efaae9b45f34436cfae50a4ff2003093a48993aed3f273b7e3",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/8f977d4aa5d313245f0efa1aed195c673fec8eda"
+      },
+      {
+        "version_id": "d8d25b3cb0d2f407bab36bf11fbb44cca1bcdb94",
+        "commit_hash": "d8d25b3cb0d2f407bab36bf11fbb44cca1bcdb94",
+        "timestamp": "2025-08-29T00:32:01Z",
+        "file": "claude-terms-d8d25b3cb0d2f407bab36bf11fbb44cca1bcdb94.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/d8d25b3cb0d2f407bab36bf11fbb44cca1bcdb94/Claude.ai/Terms%20of%20Service.md",
+        "raw_sha256": "4308d364f14bf2cd3f6766249d4337f759a9d6ea6d13168269a90c817bd4e073",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/d8d25b3cb0d2f407bab36bf11fbb44cca1bcdb94"
+      },
+      {
+        "version_id": "c69f84fff9464b5da38d2d7903153c654a76b908",
+        "commit_hash": "c69f84fff9464b5da38d2d7903153c654a76b908",
+        "timestamp": "2026-11-11T19:01:44Z",
+        "file": "claude-terms-c69f84fff9464b5da38d2d7903153c654a76b908.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/c69f84fff9464b5da38d2d7903153c654a76b908/Claude.ai/Terms%20of%20Service.md",
+        "raw_sha256": "1cf9861b470a8681555566ce2ae8ff6a9ec575f7dd7a6d28fbd8426918280373",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/c69f84fff9464b5da38d2d7903153c654a76b908"
+      },
+      {
+        "version_id": "0b690072a48098790f9e6f7803a0a7f7ef2b7835",
+        "commit_hash": "0b690072a48098790f9e6f7803a0a7f7ef2b7835",
+        "timestamp": "2026-11-12T07:02:22Z",
+        "file": "claude-terms-0b690072a48098790f9e6f7803a0a7f7ef2b7835.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/0b690072a48098790f9e6f7803a0a7f7ef2b7835/Claude.ai/Terms%20of%20Service.md",
+        "raw_sha256": "5703825fb1a9d61495f90b9d38303a1f3127444da7994272d02c100ccc55820d",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/0b690072a48098790f9e6f7803a0a7f7ef2b7835"
+      }
+    ]
+  },
+  {
+    "policy_id": "copilot-privacy",
+    "service_name": "GitHub Copilot",
+    "policy_type": "Privacy Policy",
+    "source_url": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+    "repository": "https://github.com/OpenTermsArchive/genai-contrib-versions",
+    "document_path": "GitHub Copilot/Privacy Policy.md",
+    "provenance": "real_archive",
+    "versions": [
+      {
+        "version_id": "28f496806c9fc593312b292676fce20104a59dfb",
+        "commit_hash": "28f496806c9fc593312b292676fce20104a59dfb",
+        "timestamp": "2026-09-16T07:04:25Z",
+        "file": "copilot-privacy-28f496806c9fc593312b292676fce20104a59dfb.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/28f496806c9fc593312b292676fce20104a59dfb/GitHub%20Copilot/Privacy%20Policy.md",
+        "raw_sha256": "123f16c8e4296bc3064215771ee883f80050d3289b3194a0d8b1ec5dc56e02e6",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/28f496806c9fc593312b292676fce20104a59dfb"
+      },
+      {
+        "version_id": "c02445a1ff1c3838cf1b54769c772b8371abb46d",
+        "commit_hash": "c02445a1ff1c3838cf1b54769c772b8371abb46d",
+        "timestamp": "2026-10-06T19:03:55Z",
+        "file": "copilot-privacy-c02445a1ff1c3838cf1b54769c772b8371abb46d.md",
+        "raw_url": "https://raw.githubusercontent.com/OpenTermsArchive/genai-contrib-versions/c02445a1ff1c3838cf1b54769c772b8371abb46d/GitHub%20Copilot/Privacy%20Policy.md",
+        "raw_sha256": "9724aa477fd07edfd861aec40efc5d548c0ce0c43bf59dc06624a0b2af5b4ba9",
+        "commit_url": "https://github.com/OpenTermsArchive/genai-contrib-versions/commit/c02445a1ff1c3838cf1b54769c772b8371abb46d"
+      }
+    ]
+  }
+]
