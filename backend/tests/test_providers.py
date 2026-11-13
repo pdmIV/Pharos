@@ -21,7 +21,8 @@ def test_bundled_real_archives_and_exact_augmentation():
     for p in provider.list_policies():
         versions = provider.list_versions(p.policy_id)
         assert len(versions) >= 2
-        old, new = [provider.get_version(p.policy_id, v.version_id) for v in versions[:2]]
+        documents = [provider.get_version(p.policy_id, v.version_id) for v in versions]
+        old, new = documents[:2]
         assert old.provenance == "real_archive" and old.original_content
         assert len(old.commit_hash) == 40
         assert compare(old, new)
@@ -35,6 +36,24 @@ def test_bundled_real_archives_and_exact_augmentation():
     assert any("Our use of Materials." in (c.new_text or "") for c in compare(old, new))
     with pytest.raises(LookupError):
         provider.get_version("claude-terms", "missing")
+
+
+def test_snapshot_checkout_preserves_bytes_with_windows_autocrlf(tmp_path):
+    def git(*args):
+        return subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init")
+    git("config", "core.autocrlf", "true")
+    root = Path(__file__).resolve().parents[2]
+    (tmp_path / ".gitattributes").write_bytes((root / ".gitattributes").read_bytes())
+    snapshot = tmp_path / "data" / "snapshots" / "example.md"
+    snapshot.parent.mkdir(parents=True)
+    original = b"# Privacy\n\nOriginal archive bytes.\n"
+    snapshot.write_bytes(original)
+    git("add", ".gitattributes", "data/snapshots/example.md")
+    snapshot.unlink()
+    git("checkout-index", "--all", "--force")
+    assert snapshot.read_bytes() == original
 
 
 def test_archive_integrity_is_enforced(tmp_path):
