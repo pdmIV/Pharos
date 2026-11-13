@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronRight, FileClock, Files, GitCompareArrows, LayoutDashboard, Moon, Plus, ScrollText, Settings, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, FileClock, Files, GitCompareArrows, LayoutDashboard, Moon, Plus, Settings, ShieldCheck, Sun } from 'lucide-react'
 import { api } from './api'
 import type { Change, DocumentImportResult, Health, Policy, Report, Version } from './types'
 import { date, ReportView } from './components/ReportView'
@@ -133,9 +133,8 @@ export default function App() {
     <div className="glass-atmosphere" aria-hidden="true"><span/><span/><span/></div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="masthead">
-      <a className="brand" href="#" onClick={e => { e.preventDefault(); setView('dashboard') }}>
-        <span className="brand-mark" aria-hidden="true"><ScrollText size={20} strokeWidth={1.75}/></span>
-        <span className="brand-name">Terms Observatory</span>
+      <a className="brand" href="#" aria-label="Pharos home" onClick={e => { e.preventDefault(); setView('dashboard') }}>
+        <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/pharos-mark.png" width="40" height="40" alt=""/></span>
       </a>
       <nav className="primary-nav" aria-label="Main navigation">
         {NAV.map(({ id, text, Icon }) => <button key={id} className="nav-item" aria-current={view === id ? 'page' : undefined} disabled={id === 'details' && !report} onClick={() => setView(id)}><Icon size={20} strokeWidth={1.75} aria-hidden="true"/><span>{text}</span></button>)}
@@ -148,7 +147,7 @@ export default function App() {
 
     <div className="main-shell">
       <main id="main">
-        <div className="workspace-toolbar"><span className="workspace-label"><span className="workspace-dot"/>Your privacy, in focus</span><AppearanceControls appearance={appearance}/></div>
+        <div className="workspace-toolbar"><span className="workspace-label"><span className="workspace-dot"/>Your privacy, in focus | Pharos AI</span><AppearanceControls appearance={appearance}/></div>
         {view === 'dashboard' ? <section className="hero">
           <div className="hero-copy">{heading}<div className="hero-actions"><button className="button primary" onClick={() => setView('replay')}>Start a comparison</button>{excerpt && <button className="button secondary" onClick={() => openReport(excerpt.report)}>Open latest report</button>}</div></div>
           {excerpt && <figure className="redline">
