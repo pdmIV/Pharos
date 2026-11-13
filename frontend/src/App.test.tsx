@@ -25,7 +25,7 @@ describe('historical replay', () => {
   it('compares selected versions and exposes exact source wording without invented severity', async () => {
     render(<App/>)
     await screen.findByText('Your first comparison starts here')
-    fireEvent.click(screen.getByRole('button', { name: 'Historical replay' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     const compare = screen.getByRole('button', { name: 'Compare versions' })
     await waitFor(() => expect(compare).toBeEnabled())
     fireEvent.click(compare)
@@ -40,7 +40,7 @@ describe('historical replay', () => {
 
   it('prevents equal or reverse version comparisons', async () => {
     render(<App/>); await screen.findByText('Your first comparison starts here')
-    fireEvent.click(screen.getByRole('button', { name: 'Historical replay' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     await waitFor(() => expect(screen.getByLabelText('Updated version')).toHaveValue('v2'))
     fireEvent.change(screen.getByLabelText('Updated version'), { target: { value: 'v1' } })
     expect(screen.getByRole('button', { name: 'Compare versions' })).toBeDisabled()
@@ -50,7 +50,7 @@ describe('historical replay', () => {
   it('surfaces retrieval failures and allows another attempt', async () => {
     vi.mocked(api.replay).mockRejectedValueOnce(new Error('Archive unavailable.'))
     render(<App/>); await screen.findByText('Your first comparison starts here')
-    fireEvent.click(screen.getByRole('button', { name: 'Historical replay' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     const compare = screen.getByRole('button', { name: 'Compare versions' })
     await waitFor(() => expect(compare).toBeEnabled()); fireEvent.click(compare)
     expect(await screen.findByRole('alert')).toHaveTextContent('Archive unavailable.')
@@ -61,7 +61,7 @@ describe('historical replay', () => {
     vi.mocked(api.health).mockResolvedValue({ status: 'ok', ai_enabled: true, ai_configured: true, model: 'test' })
     vi.mocked(api.analyze).mockResolvedValue({ ...report, analyses: [{ id: 'a1', change_id: 'c1', status: 'valid', model: 'test', prompt_version: 'v1', timestamp: '2025-02-01T00:00:00Z', latency_ms: 5, usage: {}, estimated_cost_usd: null, errors: [], result: { categories: ['data_retention'], change_direction: 'expanded', severity: 'medium', summary: 'The stated retention period is longer.', user_impact: 'Data may be retained longer.', confidence: 'medium', needs_human_review: true, evidence: [] } }] })
     render(<App/>); await screen.findByText('Your first comparison starts here')
-    fireEvent.click(screen.getByRole('button', { name: 'Historical replay' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     const compare = screen.getByRole('button', { name: 'Compare versions' }); await waitFor(() => expect(compare).toBeEnabled()); fireEvent.click(compare)
     await screen.findByText('1 textual change found')
     fireEvent.click(screen.getByRole('button', { name: 'Generate AI interpretation' }))

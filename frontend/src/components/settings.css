@@ -1,29 +1,59 @@
-.settings-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 28px; align-items: start; }
-.settings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 28px; }
-.settings-toggle { display: flex; align-items: center; gap: 18px; justify-content: space-between; background: var(--soft); border: 1px solid var(--border); padding: 17px; border-radius: 7px; margin-bottom: 26px; }
-.settings-toggle strong { font-size: 12px; font-weight: 600; }
-.settings-toggle p { font-size: 11px; color: var(--muted); line-height: 1.8; margin-top: 5px; }
-.settings-toggle input, .clear-key input { accent-color: var(--accent); width: 19px; height: 19px; flex-shrink: 0; cursor: pointer; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (min-width: 1080px) { .settings-layout { grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr); gap: 48px; } }
+
+.settings-panel { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+@media (min-width: 700px) { .settings-panel { padding: 28px; } }
+
+.panel-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.panel-heading h2 { font-size: 20px; font-weight: 650; }
+.panel-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); }
+
+.settings-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 24px; padding: 16px; background: var(--sunken); border-radius: var(--radius-sm);
+}
+.settings-toggle strong { font-size: 16px; font-weight: 650; color: var(--ink); }
+.settings-toggle p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+
+/* Native checkbox restyled as a switch; keeps role="switch" semantics. */
+.settings-toggle input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0;
+  width: 52px; height: 32px; margin: 0; border-radius: 999px; cursor: pointer;
+  background: var(--line-strong); transition: background-color .15s;
+}
+.settings-toggle input[type=checkbox]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .15s;
+}
+.settings-toggle input[type=checkbox]:checked { background: var(--accent); }
+.settings-toggle input[type=checkbox]:checked::after { transform: translateX(20px); }
+
+.clear-key input { accent-color: var(--accent); width: 20px; height: 20px; flex-shrink: 0; cursor: pointer; }
+
 .settings-fields { display: flex; flex-direction: column; min-width: 0; }
-.settings-fields > label { font-size: 12px; font-weight: 550; margin-bottom: 10px; }
-.settings-fields input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 12px; font-size: 12px; color: var(--text); border: 1px solid var(--border); border-radius: 5px; background: var(--surface); }
+.settings-fields > label { margin-bottom: 8px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.settings-fields input:not([type=checkbox]) {
+  width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; font-size: 16px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
 .settings-fields input:disabled { opacity: .55; }
-.field-help { font-size: 11px; line-height: 1.8; color: var(--muted); margin: 9px 0 25px; }
+.field-help { margin: 8px 0 22px; font-size: 14px; color: var(--muted); }
 .field-help a { display: inline; }
-.field-help svg { display: inline-block; vertical-align: middle; }
-.field-label-note { display: block; margin-top: 5px; font-size: 10px; color: var(--muted); font-weight: 400; }
+.field-help svg { display: inline-block; vertical-align: -1px; }
+.field-label-note { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--muted); }
 .key-input { position: relative; min-width: 0; }
-.key-input > svg { position: absolute; left: 12px; top: 13px; color: var(--muted); }
-.settings-fields .key-input input { padding-left: 38px; }
-.settings-fields > .clear-key { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 400; margin: -9px 0 23px; }
-.connection-details { border-top: 1px solid var(--border); margin-bottom: 25px; padding-top: 18px; }
-.connection-details > summary { font-size: 11px; color: var(--accent); }
-.connection-details .settings-fields { padding-top: 20px; }
+.key-input > svg { position: absolute; left: 14px; top: 16px; color: var(--muted); }
+.settings-fields .key-input input { padding-left: 42px; }
+.settings-fields > .clear-key { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -10px 0 18px; font-size: 15px; font-weight: 400; }
+
+.connection-details { margin-bottom: 22px; padding-top: 6px; border-top: 1px solid var(--line); }
+.connection-details > summary { display: flex; align-items: center; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--accent); }
+.connection-details .settings-fields { padding-top: 8px; }
 .connection-details .field-help { margin-bottom: 0; }
-.settings-success { display: flex; align-items: center; gap: 9px; }
-.settings-status { padding: 25px 0 21px; border-bottom: 1px solid var(--border); }
-.settings-status > strong { display: block; font-size: 17px; font-weight: 550; letter-spacing: -.4px; margin-top: 14px; }
-.settings-status > p { font-size: 12px; color: var(--muted); line-height: 1.8; margin: 10px 0; }
-.settings-guide > p { margin-top: 17px; font-size: 11px; }
-@media (max-width: 1180px) { .settings-layout { grid-template-columns: 1fr; } .settings-guide { max-width: 680px; } .settings-status { padding-top: 0; } }
-@media (max-width: 800px) { .settings-panel { padding: 20px; } .settings-toggle { padding: 14px; } .app-shell .sidebar nav { display: grid; grid-template-columns: 1fr 1fr; } .app-shell .sidebar .nav-item { min-width: 0; width: 100%; } .settings-panel .form-footer { align-items: stretch; } }
+.settings-success { display: flex; align-items: center; gap: 8px; }
+
+.settings-status { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.settings-status-label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.settings-status > strong { display: block; margin-top: 4px; font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--ink); }
+.settings-status > p { margin: 8px 0; font-size: 15px; color: var(--muted); }
+.settings-guide > p { margin-top: 16px; font-size: 14px; }
