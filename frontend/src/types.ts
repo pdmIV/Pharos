@@ -5,3 +5,5 @@ export interface Interpretation { categories: string[]; change_direction: string
 export interface Analysis { id: string; change_id: string; status: 'valid' | 'unavailable' | 'skipped'; model: string; prompt_version: string; timestamp: string; latency_ms: number; usage: Record<string, number>; estimated_cost_usd: number | null; result: Interpretation | null; errors: string[] }
 export interface Report { id: string; status: string; created_at: string; policy: Policy; old_version: Version; new_version: Version; changes: Change[]; analyses: Analysis[]; errors: string[]; latency_ms: number }
 export interface Health { status: string; ai_enabled: boolean; ai_configured: boolean; model: string | null }
+export interface ModelSettings { enabled: boolean; endpoint: string; model: string; api_key_configured: boolean; ready: boolean }
+export interface ModelSettingsUpdate { enabled: boolean; endpoint: string; model: string; api_key?: string; clear_api_key: boolean }

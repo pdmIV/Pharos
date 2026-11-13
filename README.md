@@ -28,9 +28,30 @@ Open [the local application](http://127.0.0.1:8000). Interactive API documentati
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-On macOS/Linux, replace `.venv\Scripts\python.exe` with `.venv/bin/python`, use `npm` in place of `npm.cmd`, and start uvicorn directly. `pip install -e './backend[test]'` resolves compatible dependencies instead of using the verified lock. All app commands assume the repository root as working directory.
+`pip install -e './backend[test]'` resolves compatible dependencies instead of using the verified lock. All setup and development commands assume the repository root as working directory; the startup scripts find that directory automatically.
 
 The app imports **10 complete real captures, 3 policies, 2 services** from the checked-in snapshot bundle. First startup is offline and requires no API key. SQLite is created at `data/tos-monitor.db`. Old versions and reports persist after restart. No synthetic explanations or significance scores appear as historical findings.
+
+## Quick start (macOS / Linux)
+
+Install Python 3.11+, Node 24 (or Node 22.12+ within the 22.x line), and npm first. In Terminal, change to this repository and run:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.lock
+.venv/bin/python -m pip install --no-deps -e ./backend
+# Copy only if .env does not already exist; preserve existing keys/settings.
+if [ ! -f .env ]; then cp .env.example .env; fi
+cd frontend
+npm ci
+npm run build
+cd ..
+bash scripts/start.sh
+```
+
+Open [the local application](http://127.0.0.1:8000) and stop it with Ctrl+C. For later launches, run `bash scripts/start.sh`; you do not need to activate the virtual environment. An optional port is accepted, for example `bash scripts/start.sh 8080`. The script works with paths containing spaces, locates the project from its own path, checks for the virtual environment and built frontend, and starts the server on loopback only. It does not install dependencies or change your `.env`.
+
+You can optionally run `chmod +x scripts/start.sh` once and then launch with `./scripts/start.sh`. Use `.venv/bin/python` and `npm` instead of the Windows executable paths in the development/test commands below. Create a fresh virtual environment on each computer; do not copy a Windows `.venv` to macOS. The script's syntax and launch/error paths were checked with Git Bash on Windows; native macOS execution has not been tested here.
 
 ## First replay
 
@@ -38,13 +59,57 @@ The app imports **10 complete real captures, 3 policies, 2 services** from the c
 2. Choose Claude.ai → Terms of Service or Privacy Policy.
 3. Use the first two August 2025 versions for a substantive amendment example. Later November captures include administrative edits.
 4. Select **Compare versions**. Inspect changed clauses, old/new wording, word highlights, heuristic topics, source links and surrounding context.
-5. Optionally configure AI below, restart, and choose **Generate AI interpretation** on a saved comparison. **Export JSON** saves the structured report locally.
+5. Optionally open **Settings** to configure AI, then choose **Generate AI interpretation** on a saved comparison. **Export JSON** saves the structured report locally.
 
 Source timestamps indicate archive capture, not a policy's effective date. All source commit hashes and integrity checks are in `data/snapshots/manifest.json`.
 
 ## Optional AI
 
-Edit your local `.env` (never commit it):
+### Connect an OpenAI API key
+
+The **Settings** tab is the easiest way to configure the model:
+
+1. Open **Settings** in the app sidebar.
+2. Enter the **Model ID** available to your OpenAI API project and paste your **API key**. The OpenAI Chat Completions endpoint is filled in under **Advanced connection settings**.
+3. Switch on **Enable AI interpretation**, then select **Save settings**. No backend restart or model request is required for saving.
+4. Return to a change report and choose **Generate AI interpretation** when you want to send the changed excerpts to the provider. API usage may incur charges.
+
+A blank key field retains the stored credential. To rotate it, enter a replacement; to remove it, check **Remove the stored key when saving** and disable AI if the OpenAI connection no longer has a key. The stored key is never returned by the settings API and is not kept in browser storage. Changing API origins requires a replacement key or explicit removal, so the existing key cannot silently move to another provider.
+
+Preferences persist in `data/llm-settings.json`, which is excluded from Git. This local backend file contains the key in plaintext; it is not an encrypted credential vault. POSIX saves use owner-only file permissions. Keep the workspace private. Saved preferences override environment defaults for the web app. Saving starts a new analysis cache revision, allowing a corrected key/model to retry a previous comparison without deleting its earlier audit records. Existing requests finish with their original configuration.
+
+The status in Settings checks local configuration; it does not verify API key validity or account/model access. Use a model that supports the current adapter's Chat Completions JSON mode, `temperature=0` and `max_tokens` parameters. Newer reasoning models may require different parameters; see the model compatibility notes below.
+
+For environment-based configuration instead (before saving any preferences in the app):
+
+1. Create a key for your API project in the [OpenAI API dashboard](https://platform.openai.com/api-keys). Ensure that project has API usage capacity and access to the model you choose. Use an API key, not a ChatGPT sign-in credential. See the [official API quickstart](https://developers.openai.com/api/docs/quickstart).
+2. Create `.env` from `.env.example` if it does not already exist, then edit the `.env` in the repository root. Add or update these values:
+
+   ```dotenv
+   AI_ENABLED=true
+   LLM_ENDPOINT=https://api.openai.com/v1/chat/completions
+   LLM_API_KEY=replace-with-your-openai-api-key
+   LLM_MODEL=replace-with-a-compatible-model-id
+   ```
+
+   Replace both placeholders. Choose an available model from the [OpenAI model catalog](https://developers.openai.com/api/docs/models) that supports Chat Completions, JSON mode, `temperature=0` and `max_tokens`. This prototype uses those parameters; some newer reasoning models require a different token parameter or do not accept temperature, so model access alone does not establish compatibility. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) documents model-dependent parameters. No particular model is assumed or silently substituted.
+3. Restart the backend: `bash scripts/start.sh` on macOS/Linux, or `.\scripts\start.ps1` on Windows. Refresh the browser. A frontend rebuild is unnecessary when only `.env` changes.
+4. Check [the health endpoint](http://127.0.0.1:8000/api/health): `ai_enabled` and `ai_configured` should both be `true`, with your selected model shown. This checks local configuration, not whether OpenAI accepts the key or model.
+5. Run a historical comparison, then select **Generate AI interpretation**. That action sends the changed public policy excerpts and context to the configured API and can incur usage charges. Start with a small comparison. Validated explanations appear alongside the preserved source evidence.
+
+This application reads **`LLM_API_KEY`**, not `OPENAI_API_KEY`. The latter is the standard name in OpenAI SDK examples; if you already exported it in your shell, you can pass it to this app without duplicating the key in `.env`:
+
+```bash
+LLM_API_KEY="$OPENAI_API_KEY" bash scripts/start.sh
+```
+
+The remaining settings (`AI_ENABLED`, `LLM_ENDPOINT`, `LLM_MODEL`) must still be configured. Shell environment variables override `.env`; saved app preferences override both. The backend sends the key as a Bearer credential; never put it in React source, a `VITE_` variable or a URL. The Settings password field submits a new key only to the local backend. `.env` is already ignored by Git. Keep it private, consistent with [OpenAI's authentication guidance](https://developers.openai.com/api/reference/overview#authentication). On macOS/Linux, `chmod 600 .env` restricts that file to your user account.
+
+If the interpretation button remains disabled, open **Settings** and check the enabled switch, model and key. If configuration is enabled but interpretation fails, check the API project's key validity, model access, usage/rate limits, and model parameter compatibility in the API dashboard. The current app displays a generic transport error and does not expose provider credentials or request headers. Invalid schema/evidence is retried once; the deterministic diff stays available. After correcting a key or connection problem, save Settings again to retry under a new cache revision. Switch AI off and save to disable interpretation immediately. If you only use environment configuration and have never saved app preferences, set `AI_ENABLED=false` and restart instead.
+
+### Other compatible providers
+
+Use **Advanced connection settings** in the Settings tab to change providers, or configure environment defaults in `.env` (never commit it):
 
 ```dotenv
 AI_ENABLED=true

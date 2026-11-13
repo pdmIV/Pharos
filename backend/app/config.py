@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     llm_endpoint: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    llm_settings_revision: str = ""
     llm_timeout_seconds: float = Field(default=45, gt=0, le=120)
     llm_max_changes: int = Field(default=30, ge=1, le=100)
     llm_max_input_chars: int = Field(default=20000, ge=100, le=100000)

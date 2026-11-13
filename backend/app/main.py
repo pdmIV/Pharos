@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 import logging
 import time
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,10 +15,14 @@ from app.models import AnalysisResult, ChangeEvent, Policy, PolicyVersion, Servi
 from app.providers.archive import SnapshotProvider
 from app.schemas import AnalysisRecord, AnalysisRequest, PolicyDocument, PolicyVersionMetadata, ReplayReport, ReplayRequest
 from app.services.pipeline import analyze_report, replay
+from app.services.settings import LLMSettingsUpdate, LLMSettingsView, SettingsStore, is_configured, origin
 
 
-def create_app(settings: Settings | None = None, analysis_provider=None) -> FastAPI:
+def create_app(settings: Settings | None = None, analysis_provider=None, settings_path: Path | None = None) -> FastAPI:
+    if settings is None and settings_path is None:
+        settings_path = ROOT / "data" / "llm-settings.json"
     settings = settings or Settings()
+    runtime_settings = SettingsStore(settings, settings_path)
     (ROOT / "data").mkdir(exist_ok=True)
     engine, sessions = database(settings.database_url)
 
@@ -36,6 +40,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None) -> Fast
     app = FastAPI(title="Terms Observatory", version="0.1.0", lifespan=lifespan)
     app.state.sessions = sessions
     app.state.settings = settings
+    app.state.settings_store = runtime_settings
 
     def session():
         with sessions.begin() as db:
@@ -64,7 +69,27 @@ def create_app(settings: Settings | None = None, analysis_provider=None) -> Fast
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "ai_enabled": settings.ai_enabled, "ai_configured": bool(settings.ai_enabled and settings.llm_endpoint and settings.llm_model), "model": settings.llm_model or None, "mode": "local_research_prototype"}
+        current = runtime_settings.snapshot()
+        return {"status": "ok", "ai_enabled": current.ai_enabled, "ai_configured": is_configured(current), "model": current.llm_model or None, "mode": "local_research_prototype"}
+
+    @app.get("/api/settings/llm", response_model=LLMSettingsView)
+    def get_llm_settings(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return runtime_settings.view()
+
+    @app.post("/api/settings/llm", response_model=LLMSettingsView)
+    def save_llm_settings(update: LLMSettingsUpdate, request: Request, response: Response):
+        supplied_origin = request.headers.get("origin")
+        try:
+            cross_origin = supplied_origin and origin(supplied_origin) != origin(str(request.url))
+        except ValueError:
+            cross_origin = True
+        if request.headers.get("sec-fetch-site") == "cross-site" or cross_origin:
+            raise HTTPException(403, "Model settings can only be changed from this application's origin.")
+        if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+            raise HTTPException(415, "Send settings as application/json.")
+        response.headers["Cache-Control"] = "no-store"
+        return runtime_settings.save(update)
 
     @app.get("/api/services")
     def services(db=Depends(session)):
@@ -97,7 +122,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None) -> Fast
 
     @app.post("/api/replay", response_model=ReplayReport)
     def run_replay(request: ReplayRequest, db=Depends(session)):
-        return replay(db, request, settings, analysis_provider)
+        return replay(db, request, runtime_settings.snapshot(), analysis_provider)
 
     @app.get("/api/replay/{replay_id}", response_model=ReplayReport)
     def get_replay(replay_id: str, db=Depends(session)):
@@ -112,7 +137,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None) -> Fast
         if not event:
             raise LookupError("Replay report not found.")
         started = time.perf_counter()
-        report = analyze_report(db, ReplayReport.model_validate(event.report), settings, analysis_provider)
+        report = analyze_report(db, ReplayReport.model_validate(event.report), runtime_settings.snapshot(), analysis_provider)
         report.latency_ms += round((time.perf_counter()-started)*1000, 2)
         event.report = report.model_dump(mode="json")
         return report

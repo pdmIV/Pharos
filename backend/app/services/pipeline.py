@@ -13,6 +13,7 @@ from app.analysis.validator import validate_evidence
 from app.config import Settings
 from app.documents.normalizer import NORMALIZER_VERSION
 from app.documents.storage import get_document
+from app.services.settings import is_configured
 from app.models import AnalysisResult, ChangeEvent, ChangeItem as ChangeRow
 from app.schemas import AnalysisRecord, Interpretation, PolicyMetadata, PolicyVersionMetadata, ReplayReport, ReplayRequest
 
@@ -21,6 +22,7 @@ def interpretation(db: Session, old, new, change, settings: Settings, provider: 
     payload = {"policy": PolicyMetadata.model_validate(old.model_dump()).model_dump(mode="json"), "change_id": change.change_id, "change_type": change.change_type, "categories": [c.value for c in change.categories], "old": [{"side": "old", "version_id": old.version_id, "clause_id": cid, "quote": clauses(old)[cid]} for cid in change.old_clause_ids], "new": [{"side": "new", "version_id": new.version_id, "clause_id": cid, "quote": clauses(new)[cid]} for cid in change.new_clause_ids], "context": change.context}
     config = {"model": settings.llm_model, "endpoint": settings.llm_endpoint, "temperature": 0, "max_tokens": 3000, "prompt_version": PROMPT_VERSION, "normalizer_version": NORMALIZER_VERSION, "diff_version": DIFF_VERSION, "old_hash": old.content_hash, "new_hash": new.content_hash, "input_price": settings.llm_input_price_per_million, "output_price": settings.llm_output_price_per_million}
     inputs = {"payload": payload, "configuration": config, "system_prompt": SYSTEM_PROMPT, "output_schema": Interpretation.model_json_schema()}
+    config["settings_revision"] = settings.llm_settings_revision
     key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     cached = db.scalar(select(AnalysisResult).where(AnalysisResult.cache_key == key))
     if cached:
@@ -69,8 +71,8 @@ def analyze_report(db: Session, report: ReplayReport, settings: Settings, provid
     # No-change short circuit happens before any configuration or provider call.
     if not report.changes:
         return report
-    if not settings.ai_enabled or not settings.llm_endpoint or not settings.llm_model:
-        report.errors = ["AI interpretation is unavailable. Enable AI and configure an endpoint and model in .env."]
+    if not is_configured(settings):
+        report.errors = ["AI interpretation is unavailable. Open Settings to enable AI and configure the model connection."]
         report.status = "partial"
         return report
     old = get_document(db, report.policy.policy_id, report.old_version.version_id)

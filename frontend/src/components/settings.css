@@ -1,0 +1,29 @@
+.settings-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 28px; align-items: start; }
+.settings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 28px; }
+.settings-toggle { display: flex; align-items: center; gap: 18px; justify-content: space-between; background: var(--soft); border: 1px solid var(--border); padding: 17px; border-radius: 7px; margin-bottom: 26px; }
+.settings-toggle strong { font-size: 12px; font-weight: 600; }
+.settings-toggle p { font-size: 11px; color: var(--muted); line-height: 1.8; margin-top: 5px; }
+.settings-toggle input, .clear-key input { accent-color: var(--accent); width: 19px; height: 19px; flex-shrink: 0; cursor: pointer; }
+.settings-fields { display: flex; flex-direction: column; min-width: 0; }
+.settings-fields > label { font-size: 12px; font-weight: 550; margin-bottom: 10px; }
+.settings-fields input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 12px; font-size: 12px; color: var(--text); border: 1px solid var(--border); border-radius: 5px; background: var(--surface); }
+.settings-fields input:disabled { opacity: .55; }
+.field-help { font-size: 11px; line-height: 1.8; color: var(--muted); margin: 9px 0 25px; }
+.field-help a { display: inline; }
+.field-help svg { display: inline-block; vertical-align: middle; }
+.field-label-note { display: block; margin-top: 5px; font-size: 10px; color: var(--muted); font-weight: 400; }
+.key-input { position: relative; min-width: 0; }
+.key-input > svg { position: absolute; left: 12px; top: 13px; color: var(--muted); }
+.settings-fields .key-input input { padding-left: 38px; }
+.settings-fields > .clear-key { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 400; margin: -9px 0 23px; }
+.connection-details { border-top: 1px solid var(--border); margin-bottom: 25px; padding-top: 18px; }
+.connection-details > summary { font-size: 11px; color: var(--accent); }
+.connection-details .settings-fields { padding-top: 20px; }
+.connection-details .field-help { margin-bottom: 0; }
+.settings-success { display: flex; align-items: center; gap: 9px; }
+.settings-status { padding: 25px 0 21px; border-bottom: 1px solid var(--border); }
+.settings-status > strong { display: block; font-size: 17px; font-weight: 550; letter-spacing: -.4px; margin-top: 14px; }
+.settings-status > p { font-size: 12px; color: var(--muted); line-height: 1.8; margin: 10px 0; }
+.settings-guide > p { margin-top: 17px; font-size: 11px; }
+@media (max-width: 1180px) { .settings-layout { grid-template-columns: 1fr; } .settings-guide { max-width: 680px; } .settings-status { padding-top: 0; } }
+@media (max-width: 800px) { .settings-panel { padding: 20px; } .settings-toggle { padding: 14px; } .app-shell .sidebar nav { display: grid; grid-template-columns: 1fr 1fr; } .app-shell .sidebar .nav-item { min-width: 0; width: 100%; } .settings-panel .form-footer { align-items: stretch; } }

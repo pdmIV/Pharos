@@ -16,8 +16,8 @@ Optional Terms Cockpit and local Git adapters plus manual approved-URL live retr
 
 | Check | Observed result |
 | --- | --- |
-| Backend pytest suite | **53 passed**; one dependency deprecation warning about Starlette's future HTTPX test-client support |
-| Frontend Vitest suite | **6 passed** |
+| Backend pytest suite | **67 passed**; one dependency deprecation warning about Starlette's future HTTPX test-client support |
+| Frontend Vitest suite | **9 passed** |
 | TypeScript check and Vite production build | Passed |
 | Dependency audit after patching the test runner | Zero reported npm vulnerabilities |
 | Real API replay and persistence after restart | Passed, with complete source and clause evidence |
@@ -27,6 +27,8 @@ Optional Terms Cockpit and local Git adapters plus manual approved-URL live retr
 | Deterministic evaluation | Nine synthetic draft fixtures: exact-change precision/recall 1.0, category agreement 1.0, evidence validity 1.0 |
 
 Evaluation scores describe a small authored regression set, not a validated legal benchmark. All fixture significance/direction expectations await independent human review. External-model explanation accuracy and participant usefulness remain unmeasured. No authenticated external AI request or full Terms Cockpit archive clone was performed. The live HTTP provider's failure and extraction checks used controlled transports/DNS, rather than claiming reliability across real websites.
+
+The Settings tab now supports persistent model ID, endpoint, enablement and API-key changes without restarting the backend. Secret values are never returned by the API or stored in browser storage. Settings use an atomic, Git-ignored plaintext file on the backend, with owner-only permissions on POSIX. Tests cover key preservation/removal/rotation, origin protection, failed-write recovery and immediate use of the saved model. Saving creates a new cache revision while retaining old audit records and makes no external API call.
 
 ## Remaining limitations and next steps
 

@@ -32,6 +32,10 @@ The comparator anchors matching headings, disambiguates repeated headings with t
 
 ## Interpretation and cost controls
 
+The Settings tab uses `GET/POST /api/settings/llm` to view safe configuration and update AI enablement, model, endpoint and API key. The response exposes only a key-present flag. Preferences are atomically persisted in Git-ignored `data/llm-settings.json`, with owner-only permissions on POSIX, and apply immediately. They override the initial environment defaults; keys remain plaintext on the local backend. Blank key input preserves the current key, and removal is explicit. A different API origin requires replacing or removing the existing key. Cross-origin browser writes and non-JSON submissions are rejected. Bind this unauthenticated prototype to loopback.
+
+Each analysis takes a configuration snapshot so in-flight work is unaffected by a later save. A saved-settings revision participates in the cache key, including when a key is rotated, allowing intentional retries while retaining historical audit records. The credential itself is excluded from public responses, analysis configuration and cache keys. Saving preferences never calls a model or verifies provider account access.
+
 AI is off by default. No API credentials or model names are hardcoded. A chat-completions-compatible provider consumes focused excerpts and a strict output schema. A separate LLM-produced category list allows comparison with lexical classification. The analysis provider contract can be implemented for another API without changing detection or storage.
 
 Outputs must cite every changed clause on both sides with exact quotes, valid IDs, and the correct versions. Invalid schema, categories, evidence or transport responses receive at most one retry. Invalid interpretations remain unavailable, never dashboard claims. Referential validity does not establish that a model's conclusions logically follow from the evidence.
@@ -45,6 +49,8 @@ Per-change input limits, a per-report change count limit, request timeout, respo
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/health` | Safe runtime/AI capability status |
+| `GET /api/settings/llm` | Model preferences and key-present status, never the key |
+| `POST /api/settings/llm` | Persist model preferences and apply without restarting |
 | `GET /api/services` | Imported services |
 | `GET /api/policies` | Policy identity and provenance |
 | `GET /api/policies/{id}/versions` | Chronological capture metadata |

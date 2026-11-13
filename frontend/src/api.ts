@@ -1,4 +1,4 @@
-import type { Health, Policy, Report, Version } from './types'
+import type { Health, ModelSettings, ModelSettingsUpdate, Policy, Report, Version } from './types'
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -10,6 +10,8 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 export const api = {
   policies: () => request<Policy[]>('/policies'),
   health: () => request<Health>('/health'),
+  modelSettings: () => request<ModelSettings>('/settings/llm'),
+  saveModelSettings: (settings: ModelSettingsUpdate) => request<ModelSettings>('/settings/llm', settings),
   recent: () => request<Report[]>('/changes'),
   versions: (id: string) => request<Version[]>(`/policies/${encodeURIComponent(id)}/versions`),
   replay: (policy_id: string, old_version_id: string, new_version_id: string) => request<Report>('/replay', { policy_id, old_version_id, new_version_id, analysis_mode: 'deterministic' }),

@@ -5,7 +5,7 @@ import { api } from './api'
 import { HighlightedText } from './components/ChangeCard'
 import type { Report } from './types'
 
-vi.mock('./api', () => ({ api: { policies: vi.fn(), health: vi.fn(), recent: vi.fn(), versions: vi.fn(), replay: vi.fn(), analyze: vi.fn() } }))
+vi.mock('./api', () => ({ api: { policies: vi.fn(), health: vi.fn(), recent: vi.fn(), versions: vi.fn(), replay: vi.fn(), analyze: vi.fn(), modelSettings: vi.fn(), saveModelSettings: vi.fn() } }))
 const policy = { policy_id: 'example', service_name: 'Example', policy_type: 'Privacy Policy', source_url: null, repository: null, document_path: null, provenance: 'real_archive' }
 const old = { policy_id: 'example', version_id: 'v1', timestamp: '2025-01-01T00:00:00Z', commit_hash: null, source_url: null, raw_url: null }
 const updated = { ...old, version_id: 'v2', timestamp: '2025-02-01T00:00:00Z' }
@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.mocked(api.recent).mockResolvedValue([])
   vi.mocked(api.versions).mockResolvedValue([old, updated])
   vi.mocked(api.replay).mockResolvedValue(report)
+  vi.mocked(api.modelSettings).mockResolvedValue({ enabled:false, endpoint:'', model:'', api_key_configured:false, ready:false })
 })
 
 describe('historical replay', () => {
@@ -74,6 +75,52 @@ describe('historical replay', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBe('dark')
     await screen.findByText('Your first comparison starts here')
+  })
+
+  it('saves model settings and refreshes AI availability without reloading', async () => {
+    vi.mocked(api.saveModelSettings).mockResolvedValue({ enabled:true, endpoint:'https://api.openai.com/v1/chat/completions', model:'selected-model', api_key_configured:true, ready:true })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Settings' }))
+    await screen.findByLabelText('Model ID')
+    fireEvent.change(screen.getByLabelText('Model ID'), { target:{ value:'selected-model' } })
+    fireEvent.change(screen.getByLabelText(/^API key/), { target:{ value:'test-key-only' } })
+    fireEvent.click(screen.getByRole('switch', { name:'Enable AI interpretation' }))
+    fireEvent.click(screen.getByRole('button', { name:'Save settings' }))
+    await screen.findByText('Settings saved. Changes apply immediately.')
+    expect(api.saveModelSettings).toHaveBeenCalledWith({ enabled:true, endpoint:'https://api.openai.com/v1/chat/completions', model:'selected-model', api_key:'test-key-only', clear_api_key:false })
+    expect(screen.getByLabelText(/^API key/)).toHaveValue('')
+    expect(JSON.stringify(localStorage)).not.toContain('test-key-only')
+    fireEvent.click(screen.getByRole('button', { name:'Overview' }))
+    expect(await screen.findByText('Using selected-model')).toBeInTheDocument()
+  })
+
+  it('keeps a stored key when the password field is blank and offers explicit removal', async () => {
+    vi.mocked(api.modelSettings).mockResolvedValue({ enabled:false, endpoint:'https://api.openai.com/v1/chat/completions', model:'existing-model', api_key_configured:true, ready:false })
+    vi.mocked(api.saveModelSettings).mockResolvedValue({ enabled:false, endpoint:'https://api.openai.com/v1/chat/completions', model:'existing-model', api_key_configured:true, ready:false })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Settings' }))
+    await screen.findByText('A key is already stored')
+    expect(screen.getByLabelText(/^API key/)).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name:'Save settings' }))
+    await screen.findByText('Settings saved. Changes apply immediately.')
+    expect(vi.mocked(api.saveModelSettings).mock.calls[0][0]).not.toHaveProperty('api_key')
+    fireEvent.click(screen.getByLabelText('Remove the stored key when saving'))
+    expect(screen.getByLabelText(/^API key/)).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name:'Save settings' }))
+    await waitFor(() => expect(api.saveModelSettings).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(api.saveModelSettings).mock.calls[1][0].clear_api_key).toBe(true)
+  })
+
+  it('preserves the form and surfaces a settings save error', async () => {
+    vi.mocked(api.saveModelSettings).mockRejectedValue(new Error('Settings cannot be saved.'))
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Settings' }))
+    await screen.findByLabelText('Model ID')
+    fireEvent.change(screen.getByLabelText('Model ID'), { target:{ value:'selected-model' } })
+    fireEvent.click(screen.getByRole('button', { name:'Save settings' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Settings cannot be saved.')
+    expect(screen.getByLabelText('Model ID')).toHaveValue('selected-model')
+    expect(screen.getByRole('button', { name:'Save settings' })).toBeEnabled()
   })
 })
 
