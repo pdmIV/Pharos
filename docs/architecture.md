@@ -46,6 +46,8 @@ Per-change input limits, a per-report change count limit, request timeout, respo
 
 ## API
 
+The OpenAI Chat Completions adapter uses `max_completion_tokens` and the selected model's sampling/reasoning defaults; other providers retain `max_tokens` and temperature zero. Actual request parameters and the adapter version are included in audit inputs and cache keys, so compatibility fixes do not reuse incompatible failed results. Public error messages classify provider authentication, permission, model/endpoint, quota, rate-limit and parameter failures without copying raw provider bodies or credentials. Non-retryable HTTP failures stop immediately; temporary transport/server failures receive at most one retry. A provider failure stops remaining clause requests and preserves all textual evidence. Schema/evidence failures remain clause-specific and receive the bounded validation retry.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/health` | Safe runtime/AI capability status |

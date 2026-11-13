@@ -130,6 +130,7 @@ class AnalysisRecord(BaseModel):
     estimated_cost_usd: float | None
     result: Interpretation | None
     errors: list[str]
+    failure_kind: Literal["provider", "validation", "budget"] | None = None
 
 
 class ReplayReport(BaseModel):

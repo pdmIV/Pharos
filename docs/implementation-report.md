@@ -16,7 +16,7 @@ Optional Terms Cockpit and local Git adapters plus manual approved-URL live retr
 
 | Check | Observed result |
 | --- | --- |
-| Backend pytest suite | **67 passed**; one dependency deprecation warning about Starlette's future HTTPX test-client support |
+| Backend pytest suite | **81 passed**; one dependency deprecation warning about Starlette's future HTTPX test-client support |
 | Frontend Vitest suite | **9 passed** |
 | TypeScript check and Vite production build | Passed |
 | Dependency audit after patching the test runner | Zero reported npm vulnerabilities |
@@ -26,7 +26,7 @@ Optional Terms Cockpit and local Git adapters plus manual approved-URL live retr
 | Responsive/themes | Mobile 390px layout inspected without horizontal overflow; dark replay form inspected |
 | Deterministic evaluation | Nine synthetic draft fixtures: exact-change precision/recall 1.0, category agreement 1.0, evidence validity 1.0 |
 
-Evaluation scores describe a small authored regression set, not a validated legal benchmark. All fixture significance/direction expectations await independent human review. External-model explanation accuracy and participant usefulness remain unmeasured. No authenticated external AI request or full Terms Cockpit archive clone was performed. The live HTTP provider's failure and extraction checks used controlled transports/DNS, rather than claiming reliability across real websites.
+Evaluation scores describe a small authored regression set, not a validated legal benchmark. All fixture significance/direction expectations await independent human review. External-model explanation accuracy and participant usefulness remain unmeasured. A real `gpt-6-luna` replay of the 12-change Claude privacy pair completed with 12 evidence-validated interpretations. The adapter was corrected to use OpenAI's supported completion-budget parameter and omit incompatible sampling settings; safe provider diagnostics and batch-stop behavior were added. A full Terms Cockpit archive clone was not performed. The live HTTP provider's failure and extraction checks used controlled transports/DNS, rather than claiming reliability across real websites.
 
 The Settings tab now supports persistent model ID, endpoint, enablement and API-key changes without restarting the backend. Secret values are never returned by the API or stored in browser storage. Settings use an atomic, Git-ignored plaintext file on the backend, with owner-only permissions on POSIX. Tests cover key preservation/removal/rotation, origin protection, failed-write recovery and immediate use of the saved model. Saving creates a new cache revision while retaining old audit records and makes no external API call.
 

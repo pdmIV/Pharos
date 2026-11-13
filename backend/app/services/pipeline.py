@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.analysis.diff import DIFF_VERSION, clauses, compare
-from app.analysis.interpreter import AnalysisProvider, ChatCompletionsProvider, PROMPT_VERSION, SYSTEM_PROMPT
+from app.analysis.interpreter import ADAPTER_VERSION, AnalysisProvider, ChatCompletionsProvider, PROMPT_VERSION, SYSTEM_PROMPT, ProviderRequestError, request_parameters
 from app.analysis.validator import validate_evidence
 from app.config import Settings
 from app.documents.normalizer import NORMALIZER_VERSION
@@ -23,6 +23,10 @@ def interpretation(db: Session, old, new, change, settings: Settings, provider: 
     config = {"model": settings.llm_model, "endpoint": settings.llm_endpoint, "temperature": 0, "max_tokens": 3000, "prompt_version": PROMPT_VERSION, "normalizer_version": NORMALIZER_VERSION, "diff_version": DIFF_VERSION, "old_hash": old.content_hash, "new_hash": new.content_hash, "input_price": settings.llm_input_price_per_million, "output_price": settings.llm_output_price_per_million}
     inputs = {"payload": payload, "configuration": config, "system_prompt": SYSTEM_PROMPT, "output_schema": Interpretation.model_json_schema()}
     config["settings_revision"] = settings.llm_settings_revision
+    config.pop("temperature")
+    config.pop("max_tokens")
+    config["request_parameters"] = request_parameters(settings)
+    config["adapter_version"] = ADAPTER_VERSION
     key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     cached = db.scalar(select(AnalysisResult).where(AnalysisResult.cache_key == key))
     if cached:
@@ -31,9 +35,11 @@ def interpretation(db: Session, old, new, change, settings: Settings, provider: 
     errors, attempts, usage = [], [], {}
     result = None
     status = "unavailable"
+    failure_kind = None
     if len(json.dumps(payload)) > settings.llm_max_input_chars:
         errors.append("Changed excerpt exceeds the configured AI input budget; deterministic evidence remains available.")
         status = "skipped"
+        failure_kind = "budget"
     else:
         for _ in range(2):
             raw = None
@@ -51,17 +57,28 @@ def interpretation(db: Session, old, new, change, settings: Settings, provider: 
                 validate_evidence(result, change, old, new)
                 attempts.append({"response": raw, "validation": "valid"})
                 status = "valid"
+                failure_kind = None
                 break
             except (ValidationError, ValueError, KeyError, IndexError, TypeError, httpx.HTTPError) as exc:
                 result = None
                 # Do not persist exception URLs or headers that might contain secrets.
-                error = "LLM request failed (HTTP or transport error)." if isinstance(exc, httpx.HTTPError) else str(exc)[:2000]
+                failure_kind = "provider" if isinstance(exc, httpx.HTTPError) else "validation"
+                if isinstance(exc, ProviderRequestError):
+                    error = str(exc)
+                elif isinstance(exc, httpx.TimeoutException):
+                    error = "The AI provider request timed out. Try again or increase the configured request timeout."
+                elif isinstance(exc, httpx.HTTPError):
+                    error = "The AI provider connection failed. Check network connectivity and the configured endpoint."
+                else:
+                    error = str(exc)[:2000]
                 errors.append(error)
                 attempts.append({"response": raw, "validation": "invalid", "error": error})
+                if isinstance(exc, ProviderRequestError) and not exc.retryable:
+                    break
     cost = None
     if "prompt_tokens" in usage and "completion_tokens" in usage and settings.llm_input_price_per_million is not None and settings.llm_output_price_per_million is not None:
         cost = (usage["prompt_tokens"] * settings.llm_input_price_per_million + usage["completion_tokens"] * settings.llm_output_price_per_million) / 1_000_000
-    record = AnalysisRecord(id=str(uuid.uuid4()), change_id=change.change_id, status=status, model=settings.llm_model, prompt_version=PROMPT_VERSION, timestamp=datetime.now(timezone.utc), latency_ms=round((time.perf_counter()-started)*1000, 2), usage=usage, estimated_cost_usd=cost, result=result, errors=errors)
+    record = AnalysisRecord(id=str(uuid.uuid4()), change_id=change.change_id, status=status, model=settings.llm_model, prompt_version=PROMPT_VERSION, timestamp=datetime.now(timezone.utc), latency_ms=round((time.perf_counter()-started)*1000, 2), usage=usage, estimated_cost_usd=cost, result=result, errors=errors, failure_kind=failure_kind)
     db.add(AnalysisResult(id=record.id, cache_key=key, policy_id=old.policy_id, record=record.model_dump(mode="json"), inputs=inputs, attempts=attempts))
     db.flush()
     return record
@@ -78,11 +95,20 @@ def analyze_report(db: Session, report: ReplayReport, settings: Settings, provid
     old = get_document(db, report.policy.policy_id, report.old_version.version_id)
     new = get_document(db, report.policy.policy_id, report.new_version.version_id)
     provider = provider or ChatCompletionsProvider(settings)
-    report.analyses = [interpretation(db, old, new, c, settings, provider) for c in report.changes[:settings.llm_max_changes]]
+    report.analyses = []
     report.errors = []
+    for change in report.changes[:settings.llm_max_changes]:
+        record = interpretation(db, old, new, change, settings, provider)
+        report.analyses.append(record)
+        if record.failure_kind == "provider":
+            report.errors.append(record.errors[-1])
+            remaining = len(report.changes) - len(report.analyses)
+            if remaining:
+                report.errors.append(f"Stopped AI requests after a provider failure; {remaining} remaining change(s) retain their textual evidence.")
+            break
     if len(report.changes) > settings.llm_max_changes:
         report.errors.append("AI change budget reached; additional textual changes remain available without interpretation.")
-    if any(a.status != "valid" for a in report.analyses):
+    if any(a.status != "valid" and a.failure_kind != "provider" for a in report.analyses):
         report.errors.append("Some interpretations failed validation or exceeded input limits. Inspect the original textual evidence.")
     report.status = "partial" if report.errors else "completed"
     return report

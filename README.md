@@ -78,7 +78,7 @@ A blank key field retains the stored credential. To rotate it, enter a replaceme
 
 Preferences persist in `data/llm-settings.json`, which is excluded from Git. This local backend file contains the key in plaintext; it is not an encrypted credential vault. POSIX saves use owner-only file permissions. Keep the workspace private. Saved preferences override environment defaults for the web app. Saving starts a new analysis cache revision, allowing a corrected key/model to retry a previous comparison without deleting its earlier audit records. Existing requests finish with their original configuration.
 
-The status in Settings checks local configuration; it does not verify API key validity or account/model access. Use a model that supports the current adapter's Chat Completions JSON mode, `temperature=0` and `max_tokens` parameters. Newer reasoning models may require different parameters; see the model compatibility notes below.
+The status in Settings checks local configuration; it does not verify API key validity or account/model access. Choose a model that supports Chat Completions JSON mode. OpenAI requests use `max_completion_tokens` and omit `temperature` so reasoning models can use their supported defaults. Other compatible providers retain the legacy `max_tokens` and `temperature=0` parameters.
 
 For environment-based configuration instead (before saving any preferences in the app):
 
@@ -92,7 +92,7 @@ For environment-based configuration instead (before saving any preferences in th
    LLM_MODEL=replace-with-a-compatible-model-id
    ```
 
-   Replace both placeholders. Choose an available model from the [OpenAI model catalog](https://developers.openai.com/api/docs/models) that supports Chat Completions, JSON mode, `temperature=0` and `max_tokens`. This prototype uses those parameters; some newer reasoning models require a different token parameter or do not accept temperature, so model access alone does not establish compatibility. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) documents model-dependent parameters. No particular model is assumed or silently substituted.
+   Replace both placeholders. Choose an available model from the [OpenAI model catalog](https://developers.openai.com/api/docs/models) that supports Chat Completions and JSON mode. The OpenAI adapter uses `max_completion_tokens` (including any reasoning tokens) and leaves sampling/reasoning settings at the selected model's defaults. This avoids the unsupported legacy `max_tokens` and fixed-temperature parameters on newer models. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) documents those parameters. No model is assumed or silently substituted; `gpt-6-luna` was verified with a real historical replay.
 3. Restart the backend: `bash scripts/start.sh` on macOS/Linux, or `.\scripts\start.ps1` on Windows. Refresh the browser. A frontend rebuild is unnecessary when only `.env` changes.
 4. Check [the health endpoint](http://127.0.0.1:8000/api/health): `ai_enabled` and `ai_configured` should both be `true`, with your selected model shown. This checks local configuration, not whether OpenAI accepts the key or model.
 5. Run a historical comparison, then select **Generate AI interpretation**. That action sends the changed public policy excerpts and context to the configured API and can incur usage charges. Start with a small comparison. Validated explanations appear alongside the preserved source evidence.
@@ -118,9 +118,9 @@ LLM_MODEL=your-configured-model
 LLM_API_KEY=your-key-if-required
 ```
 
-Use any compatible chat-completions JSON endpoint; local `http://127.0.0.1:...` endpoints are supported. The API adapter requires `messages`, `temperature`, `max_tokens` and `response_format: {"type":"json_object"}` support. No model name is assumed. The backend sends only focused changed clauses/context and metadata. Credentials stay server-side. Model requests happen only after explicit interpretation/replay in LLM mode. Disabling AI preserves all deterministic functionality.
+Use any compatible chat-completions JSON endpoint; local `http://127.0.0.1:...` endpoints are supported. Non-OpenAI endpoints retain `messages`, `temperature=0`, `max_tokens` and `response_format: {"type":"json_object"}` support. OpenAI uses the modern completion-budget parameter described above. No model name is assumed. The backend sends only focused changed clauses/context and metadata. Credentials stay server-side. Model requests happen only after explicit interpretation/replay in LLM mode. Disabling AI preserves all deterministic functionality.
 
-Set optional input/output prices per million tokens to record cost estimates. Empty pricing values mean unknown cost. `LLM_MAX_CHANGES`, `LLM_MAX_INPUT_CHARS` and request timeouts bound work. Invalid citations/schema receive one retry, then remain unavailable. Validation establishes exact source references, not factual correctness of conclusions. No authenticated external model was used during implementation verification.
+Set optional input/output prices per million tokens to record cost estimates. Empty pricing values mean unknown cost. `LLM_MAX_CHANGES`, `LLM_MAX_INPUT_CHARS` and request timeouts bound work. Invalid citations/schema receive one retry, then remain unavailable. Provider authentication, access, quota and unsupported-parameter errors are shown with safe diagnostics and are not repeated across every clause. Temporary provider failures get at most one retry before the batch stops. Validation establishes exact source references, not factual correctness of conclusions. A real `gpt-6-luna` replay produced 12 citation-validated interpretations; independent explanation accuracy remains unmeasured.
 
 ## Development and verification
 
