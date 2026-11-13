@@ -55,13 +55,30 @@ You can optionally run `chmod +x scripts/start.sh` once and then launch with `./
 
 ## First replay
 
-1. Open **Historical replay** (or choose a policy card).
+1. Open **Compare** (or choose a policy card).
 2. Choose Claude.ai → Terms of Service or Privacy Policy.
 3. Use the first two August 2025 versions for a substantive amendment example. Later November captures include administrative edits.
 4. Select **Compare versions**. Inspect changed clauses, old/new wording, word highlights, heuristic topics, source links and surrounding context.
-5. Optionally open **Settings** to configure AI, then choose **Generate AI interpretation** on a saved comparison. **Export JSON** saves the structured report locally.
+5. Optionally open **Settings** to configure AI, then choose **Explain changes** on a saved comparison. **Export report** saves the structured report locally.
 
 Source timestamps indicate archive capture, not a policy's effective date. All source commit hashes and integrity checks are in `data/snapshots/manifest.json`.
+
+## Add services and documents in the app
+
+Open **Add documents** to choose either source:
+
+- **Browse historical policies**: select **Load available documents**, search the Open Terms Archive GenAI collection by service or document name, and save up to 2, 5, or 10 recent versions. Choose **Compare saved versions** after import. The catalog loads only on request and is cached for five minutes. GitHub rate limits can temporarily prevent downloads; no GitHub token or repository clone is required.
+- **Add a policy URL**: enter the service name, document type, and final public HTTPS URL. The app saves the current HTML or plain-text policy. One capture lets you read the saved policy; a later changed capture gives you a second version to compare. Login pages, JavaScript-only policies, PDFs, and redirects are not supported.
+
+In **Compare**, choose **Check for newer versions** to manually check the same source again. Unchanged website text and already-imported archive commits do not create duplicate versions. Original documents and capture dates persist in SQLite. Downloads never trigger AI requests, and startup remains offline.
+
+## Read and organize changes
+
+Reports offer category filtering, wording search, and sorting by **Document order**, **Category A–Z**, or **Estimated impact first**. Categories use everyday labels such as **Who gets your information**, **Ads and tracking**, and **How long your data is kept**. Categories combine keyword matches with valid AI suggestions; the original classifications remain separate in the saved report and evidence details. Multi-category changes can match any of their categories.
+
+The overview also filters saved comparisons by category and ranks them by the number of matching changes. These controls organize existing comparisons without making AI requests. Impact sorting uses valid AI estimates only, with unexplained changes last; those changes may still matter.
+
+**Explain changes** asks the model for a short account of what changed and what it could mean for your information or choices, using everyday words. It suggests a next step only when supported by the policy excerpt. Exact quotation checks remain required. The updated prompt uses a new cache identity, so requesting explanations again refreshes older reports without deleting their past audits.
 
 ## Optional AI
 
@@ -71,8 +88,8 @@ The **Settings** tab is the easiest way to configure the model:
 
 1. Open **Settings** in the app sidebar.
 2. Enter the **Model ID** available to your OpenAI API project and paste your **API key**. The OpenAI Chat Completions endpoint is filled in under **Advanced connection settings**.
-3. Switch on **Enable AI interpretation**, then select **Save settings**. No backend restart or model request is required for saving.
-4. Return to a change report and choose **Generate AI interpretation** when you want to send the changed excerpts to the provider. API usage may incur charges.
+3. Switch on **Enable AI explanations**, then select **Save settings**. No backend restart or model request is required for saving.
+4. Return to a change report and choose **Explain changes** when you want to send the changed excerpts to the provider. API usage may incur charges.
 
 A blank key field retains the stored credential. To rotate it, enter a replacement; to remove it, check **Remove the stored key when saving** and disable AI if the OpenAI connection no longer has a key. The stored key is never returned by the settings API and is not kept in browser storage. Changing API origins requires a replacement key or explicit removal, so the existing key cannot silently move to another provider.
 
@@ -95,7 +112,7 @@ For environment-based configuration instead (before saving any preferences in th
    Replace both placeholders. Choose an available model from the [OpenAI model catalog](https://developers.openai.com/api/docs/models) that supports Chat Completions and JSON mode. The OpenAI adapter uses `max_completion_tokens` (including any reasoning tokens) and leaves sampling/reasoning settings at the selected model's defaults. This avoids the unsupported legacy `max_tokens` and fixed-temperature parameters on newer models. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) documents those parameters. No model is assumed or silently substituted; `gpt-6-luna` was verified with a real historical replay.
 3. Restart the backend: `bash scripts/start.sh` on macOS/Linux, or `.\scripts\start.ps1` on Windows. Refresh the browser. A frontend rebuild is unnecessary when only `.env` changes.
 4. Check [the health endpoint](http://127.0.0.1:8000/api/health): `ai_enabled` and `ai_configured` should both be `true`, with your selected model shown. This checks local configuration, not whether OpenAI accepts the key or model.
-5. Run a historical comparison, then select **Generate AI interpretation**. That action sends the changed public policy excerpts and context to the configured API and can incur usage charges. Start with a small comparison. Validated explanations appear alongside the preserved source evidence.
+5. Run a historical comparison, then select **Explain changes**. That action sends the changed public policy excerpts and context to the configured API and can incur usage charges. Start with a small comparison. Validated explanations appear alongside the preserved source evidence.
 
 This application reads **`LLM_API_KEY`**, not `OPENAI_API_KEY`. The latter is the standard name in OpenAI SDK examples; if you already exported it in your shell, you can pass it to this app without duplicating the key in `.env`:
 
@@ -175,7 +192,7 @@ For manual live retrieval, put an exact approved HTTPS policy URL in `TRUSTED_PO
 .\.venv\Scripts\python.exe scripts/import_archive.py --provider live --source-url https://example.com/privacy --policy-id configured-live-policy --service Example --policy-type "Privacy Policy"
 ```
 
-The example URL is illustrative. Configure a real trusted policy URL yourself. Redirects are rejected; configure its final canonical URL. No arbitrary-fetch API or crawler is exposed. All imports enter the same SQLite store and replay pipeline. CLI errors leave existing stored versions intact.
+The example URL is illustrative. Configure a real trusted policy URL yourself. Redirects are rejected; configure its final canonical URL. The web UI also supports manually approved public policy URLs through Add documents; there is no crawler. All imports enter the same SQLite store and replay pipeline. CLI errors leave existing stored versions intact.
 
 ## Documentation
 

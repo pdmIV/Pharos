@@ -189,7 +189,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px max(var(--gutter), env(s
 @media (max-width: 699px) {
   .primary-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
     padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
@@ -424,6 +424,20 @@ ins, mark.added { color: var(--ins); background: var(--ins-bg); text-decoration:
 .audit blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--line-strong); font-family: var(--serif); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .footnote { margin: 24px 0; font-size: 14px; color: var(--muted); }
+
+.acquisition-tabs { margin-bottom: 24px; }
+.acquisition .panel > h2 { font-size: 22px; margin-bottom: 8px; }
+.acquisition .panel > p { margin-bottom: 20px; }
+.acquisition .panel > button { margin-bottom: 20px; }
+.acquisition .form-grid { margin: 20px 0; }
+.full-width { grid-column: 1 / -1; }
+.source-refresh { margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.saved-document { margin: 20px 0; }
+.saved-document summary { min-height: 44px; padding: 10px 0; color: var(--accent); font-weight: 600; }
+.saved-wording { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 480px; overflow-y: auto; padding: 16px; background: var(--sunken); border-radius: var(--radius-sm); }
+.filter-row select { max-width: 100%; }
+@media (min-width: 700px) { .filter-row select { flex: 1 1 200px; } }
+@media (min-width: 700px) and (max-width: 1079px) { .nav-item { padding: 0 8px; font-size: 14px; } .masthead { gap: 12px; flex-wrap: wrap; } }
 
 /* ---------------------------------------------------------------- footer */
 .page-footer {

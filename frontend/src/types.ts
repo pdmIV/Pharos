@@ -7,3 +7,7 @@ export interface Report { id: string; status: string; created_at: string; policy
 export interface Health { status: string; ai_enabled: boolean; ai_configured: boolean; model: string | null }
 export interface ModelSettings { enabled: boolean; endpoint: string; model: string; api_key_configured: boolean; ready: boolean }
 export interface ModelSettingsUpdate { enabled: boolean; endpoint: string; model: string; api_key?: string; clear_api_key: boolean }
+export interface ArchiveDocument { path: string; service_name: string; policy_type: string }
+export interface DocumentImportRequest { source: 'archive' | 'web'; archive_path?: string; source_url?: string; service_name?: string; policy_type?: string; version_limit?: number }
+export interface DocumentImportResult { policy: Policy; added_versions: number; total_versions: number; message: string }
+export interface PolicyDocument extends Policy, Version { normalized_text: string; original_content: string }

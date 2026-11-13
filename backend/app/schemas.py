@@ -118,6 +118,31 @@ class AnalysisRequest(BaseModel):
     replay_id: str
 
 
+class DocumentImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    source: Literal["archive", "web"]
+    archive_path: str | None = Field(default=None, max_length=500)
+    source_url: str | None = Field(default=None, max_length=2000)
+    service_name: str | None = Field(default=None, min_length=1, max_length=120)
+    policy_type: str = Field(default="Privacy Policy", min_length=1, max_length=120)
+    version_limit: int = Field(default=2, ge=1, le=10)
+
+    @model_validator(mode="after")
+    def required_source(self):
+        if self.source == "archive" and not self.archive_path:
+            raise ValueError("Choose a document from the archive.")
+        if self.source == "web" and (not self.source_url or not self.service_name):
+            raise ValueError("Enter a service name and policy URL.")
+        return self
+
+
+class DocumentImportResult(BaseModel):
+    policy: PolicyMetadata
+    added_versions: int
+    total_versions: int
+    message: str
+
+
 class AnalysisRecord(BaseModel):
     id: str
     change_id: str

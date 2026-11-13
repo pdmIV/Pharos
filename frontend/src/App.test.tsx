@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api } from './api'
 import { HighlightedText } from './components/ChangeCard'
+import { ReportView } from './components/ReportView'
 import type { Report } from './types'
 
-vi.mock('./api', () => ({ api: { policies: vi.fn(), health: vi.fn(), recent: vi.fn(), versions: vi.fn(), replay: vi.fn(), analyze: vi.fn(), modelSettings: vi.fn(), saveModelSettings: vi.fn() } }))
+vi.mock('./api', () => ({ api: { policies: vi.fn(), health: vi.fn(), recent: vi.fn(), versions: vi.fn(), replay: vi.fn(), analyze: vi.fn(), modelSettings: vi.fn(), saveModelSettings: vi.fn(), archiveDocuments: vi.fn(), importDocument: vi.fn(), refreshDocument: vi.fn() } }))
 const policy = { policy_id: 'example', service_name: 'Example', policy_type: 'Privacy Policy', source_url: null, repository: null, document_path: null, provenance: 'real_archive' }
 const old = { policy_id: 'example', version_id: 'v1', timestamp: '2025-01-01T00:00:00Z', commit_hash: null, source_url: null, raw_url: null }
 const updated = { ...old, version_id: 'v2', timestamp: '2025-02-01T00:00:00Z' }
@@ -31,10 +32,10 @@ describe('historical replay', () => {
     fireEvent.click(compare)
     await screen.findByText('1 textual change found')
     expect(api.replay).toHaveBeenCalledWith('example', 'v1', 'v2')
-    expect(screen.getByText('Unassessed')).toBeInTheDocument()
+    expect(screen.getByText('Not yet explained')).toBeInTheDocument()
     expect(screen.getByText('30')).toHaveClass('removed')
     expect(screen.getByText('365')).toHaveClass('added')
-    expect(screen.getByRole('button', { name: 'Generate AI interpretation' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Explain changes' })).toBeDisabled()
     expect(api.analyze).not.toHaveBeenCalled()
   })
 
@@ -64,10 +65,10 @@ describe('historical replay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     const compare = screen.getByRole('button', { name: 'Compare versions' }); await waitFor(() => expect(compare).toBeEnabled()); fireEvent.click(compare)
     await screen.findByText('1 textual change found')
-    fireEvent.click(screen.getByRole('button', { name: 'Generate AI interpretation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Explain changes' }))
     expect(await screen.findByText('The stated retention period is longer.')).toBeInTheDocument()
     expect(api.analyze).toHaveBeenCalledWith('report1')
-    expect(screen.getByText(/Human review requested/)).toBeInTheDocument()
+    expect(screen.getByText(/Take a closer look/)).toBeInTheDocument()
   })
 
   it('supports dark theme and persists the preference', async () => {
@@ -77,6 +78,69 @@ describe('historical replay', () => {
     await screen.findByText('Your first comparison starts here')
   })
 
+  it('acquires historical policies and makes them available for comparison immediately', async () => {
+    const added = { ...policy, policy_id: 'other', service_name: 'Another Service' }
+    vi.mocked(api.archiveDocuments).mockResolvedValue([{ path:'Another Service/Privacy Policy.md', service_name:'Another Service', policy_type:'Privacy Policy' }])
+    vi.mocked(api.importDocument).mockResolvedValue({ policy:added, added_versions:2, total_versions:2, message:'Saved 2 new versions.' })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    expect(api.archiveDocuments).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name:'Add documents' }))
+    fireEvent.click(screen.getByRole('button', { name:'Load available documents' }))
+    await screen.findByRole('option', { name:'Another Service — Privacy Policy' })
+    fireEvent.click(screen.getByRole('button', { name:'Save historical versions' }))
+    await screen.findByText('Saved 2 new versions.')
+    expect(api.importDocument).toHaveBeenCalledWith({ source:'archive', archive_path:'Another Service/Privacy Policy.md', version_limit:2 })
+    fireEvent.click(screen.getByRole('button', { name:'Compare saved versions' }))
+    await waitFor(() => expect(screen.getByLabelText('Service')).toHaveValue('Another Service'))
+    expect(api.versions).toHaveBeenCalledWith('other')
+  })
+
+  it('saves a current policy URL and explains why a single version cannot be compared', async () => {
+    const added = { ...policy, policy_id:'web-other', service_name:'Another Service', source_url:'https://example.test/privacy', provenance:'live_website' }
+    vi.mocked(api.importDocument).mockResolvedValue({ policy:added, added_versions:1, total_versions:1, message:'Saved 1 new version.' })
+    vi.mocked(api.versions).mockResolvedValue([old])
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Add documents' }))
+    fireEvent.click(screen.getByRole('button', { name:'Add a policy URL' }))
+    fireEvent.change(screen.getByLabelText('Service name'), { target:{ value:'Another Service' } })
+    fireEvent.change(screen.getByLabelText('Policy URL'), { target:{ value:'https://example.test/privacy' } })
+    fireEvent.click(screen.getByRole('button', { name:'Save policy' }))
+    await screen.findByText('Saved 1 new version.')
+    expect(api.importDocument).toHaveBeenCalledWith({ source:'web', source_url:'https://example.test/privacy', service_name:'Another Service', policy_type:'Privacy Policy' })
+    fireEvent.click(screen.getByRole('button', { name:'View saved policy' }))
+    expect(await screen.findByText(/One version is saved/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name:'Compare versions' })).toBeDisabled()
+  })
+
+  it('refreshes source versions and reports unchanged documents without claiming a new capture', async () => {
+    vi.mocked(api.refreshDocument).mockResolvedValue({ policy, added_versions:0, total_versions:2, message:'No new versions found.' })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Compare' }))
+    const check = await screen.findByRole('button', { name:'Check for newer versions' })
+    await waitFor(() => expect(check).toBeEnabled())
+    fireEvent.click(check)
+    expect(await screen.findByText('No new versions found.')).toBeInTheDocument()
+    expect(api.refreshDocument).toHaveBeenCalledWith('example')
+  })
+
+  it('ranks saved comparisons by the number of changes in a selected category', async () => {
+    const share = { ...report.changes[0], categories:['third_party_data_sharing'] }
+    vi.mocked(api.recent).mockResolvedValue([
+      report,
+      { ...report, id:'one', policy:{ ...policy, service_name:'One Match' }, changes:[share] },
+      { ...report, id:'two', policy:{ ...policy, service_name:'Two Matches' }, changes:[share, { ...share, change_id:'second' }] },
+    ])
+    render(<App/>)
+    const filter = await screen.findByLabelText('Filter comparisons by category')
+    fireEvent.change(filter, { target:{ value:'third_party_data_sharing' } })
+    fireEvent.change(screen.getByLabelText('Sort comparisons'), { target:{ value:'matching' } })
+    const section = screen.getByRole('heading', { name:'Recent comparisons' }).closest('section')!
+    const rows = within(section).getAllByRole('button')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('Two Matches')
+    expect(rows[0]).toHaveTextContent('2 matching changes')
+  })
+
   it('saves model settings and refreshes AI availability without reloading', async () => {
     vi.mocked(api.saveModelSettings).mockResolvedValue({ enabled:true, endpoint:'https://api.openai.com/v1/chat/completions', model:'selected-model', api_key_configured:true, ready:true })
     render(<App/>); await screen.findByText('Your first comparison starts here')
@@ -84,7 +148,7 @@ describe('historical replay', () => {
     await screen.findByLabelText('Model ID')
     fireEvent.change(screen.getByLabelText('Model ID'), { target:{ value:'selected-model' } })
     fireEvent.change(screen.getByLabelText(/^API key/), { target:{ value:'test-key-only' } })
-    fireEvent.click(screen.getByRole('switch', { name:'Enable AI interpretation' }))
+    fireEvent.click(screen.getByRole('switch', { name:'Enable AI explanations' }))
     fireEvent.click(screen.getByRole('button', { name:'Save settings' }))
     await screen.findByText('Settings saved. Changes apply immediately.')
     expect(api.saveModelSettings).toHaveBeenCalledWith({ enabled:true, endpoint:'https://api.openai.com/v1/chat/completions', model:'selected-model', api_key:'test-key-only', clear_api_key:false })
@@ -122,6 +186,26 @@ describe('historical replay', () => {
     expect(screen.getByLabelText('Model ID')).toHaveValue('selected-model')
     expect(screen.getByRole('button', { name:'Save settings' })).toBeEnabled()
   })
+})
+
+it('filters by both detected and AI categories and ranks estimated impact ahead of unexplained changes', () => {
+  const sharing = { ...report.changes[0], change_id:'c2', categories:[], new_text:'We share your data with advertisers.' }
+  const other = { ...report.changes[0], change_id:'c3', categories:[], old_text:'old miscellaneous text', new_text:'new miscellaneous text' }
+  const analyzed: Report = { ...report, changes:[...report.changes, sharing, other], analyses:[{
+    id:'a2', change_id:'c2', status:'valid', model:'test', prompt_version:'v2', timestamp:'2025-02-01T00:00:00Z', latency_ms:1, usage:{}, estimated_cost_usd:null, errors:[],
+    result:{ categories:['third_party_data_sharing'], severity:'high', change_direction:'expanded', summary:'More companies may get your data.', user_impact:'Advertisers may now receive your information.', confidence:'medium', needs_human_review:false, evidence:[] },
+  }] }
+  render(<ReportView report={analyzed} health={null} analyzing={false} onAnalyze={vi.fn()} onOpenSettings={vi.fn()}/>)
+  fireEvent.change(screen.getByLabelText('Sort changes'), { target:{ value:'impact' } })
+  expect(within(screen.getAllByRole('article')[0]).getByRole('heading')).toHaveTextContent('More companies may get your data.')
+  fireEvent.change(screen.getByLabelText('Filter by category'), { target:{ value:'third_party_data_sharing' } })
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(screen.getByText('1 of 3')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Filter by category'), { target:{ value:'uncategorized' } })
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  fireEvent.change(screen.getByLabelText('Filter by category'), { target:{ value:'all' } })
+  fireEvent.change(screen.getByLabelText('Sort changes'), { target:{ value:'category' } })
+  expect(within(screen.getAllByRole('article')[0]).getByText('How long your data is kept')).toBeInTheDocument()
 })
 
 it('never shows inserted words on the previous side or deleted words on the updated side', () => {

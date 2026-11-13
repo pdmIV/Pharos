@@ -1,3 +1,4 @@
-*.sh text eol=lf
+# Keep source and documentation line endings consistent on every platform.
+* text=auto eol=lf
 # Archive hashes cover the original bytes. Never convert snapshot line endings.
 data/snapshots/*.md -text

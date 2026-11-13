@@ -13,18 +13,20 @@ from app.database import database
 from app.documents.storage import get_document, save_document
 from app.models import AnalysisResult, ChangeEvent, Policy, PolicyVersion, Service
 from app.providers.archive import SnapshotProvider
-from app.schemas import AnalysisRecord, AnalysisRequest, PolicyDocument, PolicyVersionMetadata, ReplayReport, ReplayRequest
+from app.schemas import AnalysisRecord, AnalysisRequest, DocumentImportRequest, DocumentImportResult, PolicyDocument, PolicyVersionMetadata, ReplayReport, ReplayRequest
+from app.services.acquisition import DocumentAcquisition
 from app.services.pipeline import analyze_report, replay
 from app.services.settings import LLMSettingsUpdate, LLMSettingsView, SettingsStore, is_configured, origin
 
 
-def create_app(settings: Settings | None = None, analysis_provider=None, settings_path: Path | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, analysis_provider=None, settings_path: Path | None = None, document_acquisition=None) -> FastAPI:
     if settings is None and settings_path is None:
         settings_path = ROOT / "data" / "llm-settings.json"
     settings = settings or Settings()
     runtime_settings = SettingsStore(settings, settings_path)
     (ROOT / "data").mkdir(exist_ok=True)
     engine, sessions = database(settings.database_url)
+    acquisition = document_acquisition or DocumentAcquisition()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -45,6 +47,17 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
     def session():
         with sessions.begin() as db:
             yield db
+
+    def local_write(request: Request):
+        supplied_origin = request.headers.get("origin")
+        try:
+            cross_origin = supplied_origin and origin(supplied_origin) != origin(str(request.url))
+        except ValueError:
+            cross_origin = True
+        if request.headers.get("sec-fetch-site") == "cross-site" or cross_origin:
+            raise HTTPException(403, "Make this change from the application's own page.")
+        if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+            raise HTTPException(415, "Send requests as application/json.")
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_, exc):
@@ -79,15 +92,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
 
     @app.post("/api/settings/llm", response_model=LLMSettingsView)
     def save_llm_settings(update: LLMSettingsUpdate, request: Request, response: Response):
-        supplied_origin = request.headers.get("origin")
-        try:
-            cross_origin = supplied_origin and origin(supplied_origin) != origin(str(request.url))
-        except ValueError:
-            cross_origin = True
-        if request.headers.get("sec-fetch-site") == "cross-site" or cross_origin:
-            raise HTTPException(403, "Model settings can only be changed from this application's origin.")
-        if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
-            raise HTTPException(415, "Send settings as application/json.")
+        local_write(request)
         response.headers["Cache-Control"] = "no-store"
         return runtime_settings.save(update)
 
@@ -98,6 +103,28 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
     @app.get("/api/policies")
     def policies(db=Depends(session)):
         return [p.metadata_json for p in db.scalars(select(Policy).order_by(Policy.id))]
+
+    @app.get("/api/archive/documents")
+    def archive_documents():
+        return acquisition.catalog()
+
+    @app.post("/api/documents/import", response_model=DocumentImportResult, dependencies=[Depends(local_write)])
+    def import_document(body: DocumentImportRequest, db=Depends(session)):
+        return acquisition.import_document(db, body)
+
+    @app.post("/api/policies/{policy_id}/refresh", response_model=DocumentImportResult, dependencies=[Depends(local_write)])
+    def refresh_document(policy_id: str, db=Depends(session)):
+        policy = db.get(Policy, policy_id)
+        if not policy:
+            raise LookupError("Policy not found.")
+        metadata = policy.metadata_json
+        if metadata.get("repository") == "https://github.com/OpenTermsArchive/genai-contrib-versions":
+            body = DocumentImportRequest(source="archive", archive_path=metadata.get("document_path"))
+        elif metadata.get("provenance") == "live_website":
+            body = DocumentImportRequest(source="web", source_url=metadata.get("source_url"), service_name=metadata.get("service_name"), policy_type=metadata.get("policy_type"))
+        else:
+            raise ValueError("This source cannot be checked online. Add its policy URL instead.")
+        return acquisition.import_document(db, body)
 
     @app.get("/api/policies/{policy_id}/versions", response_model=list[PolicyVersionMetadata])
     def versions(policy_id: str, db=Depends(session)):
