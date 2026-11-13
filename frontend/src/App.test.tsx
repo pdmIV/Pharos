@@ -78,6 +78,47 @@ describe('historical replay', () => {
     await screen.findByText('Your first comparison starts here')
   })
 
+  it('updates glass tint and opacity live and restores appearance after remounting', async () => {
+    const first = render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByText('Appearance'))
+    fireEvent.change(screen.getByLabelText('Color tint'), { target:{ value:'270' } })
+    fireEvent.change(screen.getByLabelText('Glass opacity'), { target:{ value:'85' } })
+    fireEvent.click(screen.getByRole('button', { name:'Dark' }))
+    expect(document.documentElement.style.getPropertyValue('--tint-hue')).toBe('270')
+    expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.85')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('glass-hue')).toBe('270')
+    expect(localStorage.getItem('glass-opacity')).toBe('85')
+    first.unmount()
+    render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByText('Appearance'))
+    expect(screen.getByLabelText('Color tint')).toHaveValue('270')
+    expect(screen.getByLabelText('Glass opacity')).toHaveValue('85')
+    expect(screen.getByRole('button', { name:'Dark' })).toHaveAttribute('aria-pressed','true')
+    fireEvent.click(screen.getByRole('button', { name:'Reset glass' }))
+    expect(screen.getByLabelText('Color tint')).toHaveValue('215')
+    expect(screen.getByLabelText('Glass opacity')).toHaveValue('62')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+
+  it('handles invalid saved appearance and lets Escape close the controls', async () => {
+    localStorage.setItem('glass-hue', 'invalid')
+    localStorage.setItem('glass-opacity', '999')
+    render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    const trigger = screen.getByText('Appearance').closest('summary')!
+    fireEvent.click(trigger)
+    expect(screen.getByLabelText('Color tint')).toHaveValue('215')
+    expect(screen.getByLabelText('Glass opacity')).toHaveValue('100')
+    fireEvent.click(screen.getByRole('button', { name:'Use rose tint' }))
+    expect(screen.getByLabelText('Color tint')).toHaveValue('335')
+    fireEvent.keyDown(document, { key:'Escape' })
+    expect(trigger.closest('details')).not.toHaveAttribute('open')
+    expect(trigger).toHaveFocus()
+  })
+
   it('acquires historical policies and makes them available for comparison immediately', async () => {
     const added = { ...policy, policy_id: 'other', service_name: 'Another Service' }
     vi.mocked(api.archiveDocuments).mockResolvedValue([{ path:'Another Service/Privacy Policy.md', service_name:'Another Service', policy_type:'Privacy Policy' }])

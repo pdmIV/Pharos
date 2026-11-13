@@ -72,6 +72,10 @@ Open **Add documents** to choose either source:
 
 In **Compare**, choose **Check for newer versions** to manually check the same source again. Unchanged website text and already-imported archive commits do not create duplicate versions. Original documents and capture dates persist in SQLite. Downloads never trigger AI requests, and startup remains offline.
 
+## Personalize the appearance
+
+The app uses a liquid glass theme in light and dark modes. Open **Appearance** at the top of any page to switch modes, choose a preset tint or adjust the **Color tint** slider, and set **Glass opacity** from 20% to 100%. Changes apply immediately and are saved in this browser. **Reset glass** restores the default ocean tint and 62% opacity while keeping your selected light or dark mode. Text stays fully opaque, and browsers without backdrop blur use solid surfaces. The theme honors the operating system's reduced motion and reduced transparency preferences.
+
 ## Read and organize changes
 
 Reports offer category filtering, wording search, and sorting by **Document order**, **Category A–Z**, or **Estimated impact first**. Categories use everyday labels such as **Who gets your information**, **Ads and tracking**, and **How long your data is kept**. Categories combine keyword matches with valid AI suggestions; the original classifications remain separate in the saved report and evidence details. Multi-category changes can match any of their categories.

@@ -8,6 +8,8 @@ import { SettingsView } from './components/SettingsView'
 import { AddDocumentsView } from './components/AddDocumentsView'
 import { SavedDocument } from './components/SavedDocument'
 import { label, topics } from './topics'
+import { useAppearance } from './appearance'
+import { AppearanceControls } from './components/AppearanceControls'
 
 type View = 'dashboard' | 'replay' | 'details' | 'settings' | 'add'
 
@@ -65,16 +67,13 @@ export default function App() {
   const [versionRevision, setVersionRevision] = useState(0)
   const [recentCategory, setRecentCategory] = useState('all')
   const [recentSort, setRecentSort] = useState('recent')
-  const [dark, setDark] = useState(() => { try { return localStorage.getItem('theme') === 'dark' } catch { return false } })
+  const appearance = useAppearance()
+  const { dark, setDark } = appearance
   const requestId = useRef(0)
   const selected = policies.find(p => p.policy_id === policyId)
   const service = selected?.service_name || ''
   const services = [...new Set(policies.map(p => p.service_name))]
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* storage unavailable */ }
-  }, [dark])
   useEffect(() => { window.scrollTo(0, 0) }, [view])
   useEffect(() => {
     let alive = true
@@ -131,6 +130,7 @@ export default function App() {
   const heading = <div className="page-heading"><h1>{title}</h1><p>{intro}</p></div>
 
   return <div className="app-shell">
+    <div className="glass-atmosphere" aria-hidden="true"><span/><span/><span/></div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="masthead">
       <a className="brand" href="#" onClick={e => { e.preventDefault(); setView('dashboard') }}>
@@ -148,6 +148,7 @@ export default function App() {
 
     <div className="main-shell">
       <main id="main">
+        <div className="workspace-toolbar"><span className="workspace-label"><span className="workspace-dot"/>Your privacy, in focus</span><AppearanceControls appearance={appearance}/></div>
         {view === 'dashboard' ? <section className="hero">
           <div className="hero-copy">{heading}<div className="hero-actions"><button className="button primary" onClick={() => setView('replay')}>Start a comparison</button>{excerpt && <button className="button secondary" onClick={() => openReport(excerpt.report)}>Open latest report</button>}</div></div>
           {excerpt && <figure className="redline">
