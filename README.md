@@ -1,8 +1,4 @@
-# Pharos
-
-<img src="frontend/public/pharos-favicon.svg" alt="Pharos lighthouse logo" width="96" />
-
-**Know when the terms change.**
+![Pharos: Your privacy, in focus. Understand changes in the fine print.](docs/assets/pharos-banner.png)
 
 A local research prototype for **Automated Solution for Better Visibility of Terms of Service Changes**. Select two real archived policies, inspect deterministic clause changes, and optionally request an evidence-validated AI interpretation.
 
