@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
         yield
         engine.dispose()
 
-    app = FastAPI(title="Terms Observatory", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Pharos", version="0.1.0", lifespan=lifespan)
     app.state.sessions = sessions
     app.state.settings = settings
     app.state.settings_store = runtime_settings

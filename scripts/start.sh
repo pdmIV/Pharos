@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: bash scripts/start.sh [PORT]\n\nStart Terms Observatory on 127.0.0.1 (default port: 8000).\n'
+  printf 'Usage: bash scripts/start.sh [PORT]\n\nStart Pharos on 127.0.0.1 (default port: 8000).\n'
 }
 
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
@@ -41,5 +41,5 @@ if [[ ! -f "$PROJECT_ROOT/frontend/dist/index.html" ]]; then
 fi
 
 cd -- "$PROJECT_ROOT"
-printf 'Terms Observatory: http://127.0.0.1:%s\n' "$PORT"
+printf 'Pharos: http://127.0.0.1:%s\n' "$PORT"
 exec "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT"

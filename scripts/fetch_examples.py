@@ -19,7 +19,7 @@ HISTORICAL_COMMITS = {
 
 
 def read(url: str) -> bytes:
-    with urlopen(Request(url, headers={"User-Agent": "ToS-Tracker-research/0.1"}), timeout=30) as response:
+    with urlopen(Request(url, headers={"User-Agent": "Pharos-research/0.1"}), timeout=30) as response:
         return response.read()
 
 

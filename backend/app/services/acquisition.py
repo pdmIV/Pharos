@@ -30,7 +30,7 @@ class DocumentAcquisition:
     def _read(self, url: str, *, limit: int = 2_000_000) -> bytes:
         client = self.client or httpx.Client(timeout=20, follow_redirects=False, trust_env=False)
         try:
-            with client.stream("GET", url, headers={"User-Agent": "ToS-Tracker-research/0.1"}, timeout=20, follow_redirects=False) as response:
+            with client.stream("GET", url, headers={"User-Agent": "Pharos-research/0.1"}, timeout=20, follow_redirects=False) as response:
                 if response.status_code in (403, 429):
                     raise ValueError("The archive request limit was reached. Try again later, or add a policy by URL.")
                 if response.status_code != 200:

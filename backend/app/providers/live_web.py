@@ -49,7 +49,7 @@ class LiveWebsiteProvider:
         validate_public_url(p.source_url)
         client = self.client or httpx.Client(timeout=20, follow_redirects=False, trust_env=False, limits=httpx.Limits(max_connections=2))
         try:
-            with client.stream("GET", p.source_url, headers={"User-Agent": "ToS-Tracker-research/0.1", "Accept": "text/html,text/plain"}, timeout=20, follow_redirects=False) as r:
+            with client.stream("GET", p.source_url, headers={"User-Agent": "Pharos-research/0.1", "Accept": "text/html,text/plain"}, timeout=20, follow_redirects=False) as r:
                 r.raise_for_status()
                 if r.status_code != 200 or not any(t in r.headers.get("content-type", "") for t in ("text/html", "text/plain")):
                     raise ValueError("Policy source did not return a successful text document.")
