@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../api'
-import type { ArchiveDocument, DocumentImportRequest, DocumentImportResult } from '../types'
+import type { ArchiveCatalog, ArchiveDocument, DocumentImportRequest, DocumentImportResult } from '../types'
+
+const documentKey = (document: ArchiveDocument) => `${document.collection_id}:${document.path}`
 
 export function AddDocumentsView({ onImported, onOpenPolicy }: { onImported: (result: DocumentImportResult) => void; onOpenPolicy: (id: string) => void }) {
   const [mode, setMode] = useState<'archive' | 'web'>('archive')
-  const [catalog, setCatalog] = useState<ArchiveDocument[]>([])
+  const [catalog, setCatalog] = useState<ArchiveCatalog>({ collections: [], documents: [], errors: [] })
+  const [collection, setCollection] = useState('all')
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [search, setSearch] = useState('')
@@ -20,12 +23,17 @@ export function AddDocumentsView({ onImported, onOpenPolicy }: { onImported: (re
   // Load the online catalog only when the reader explicitly asks for it.
   async function loadCatalog() {
     setLoading(true); setError('')
-    try { setCatalog(await api.archiveDocuments()); setLoaded(true) }
+    try {
+      const next = await api.archiveDocuments()
+      setCatalog(next); setLoaded(true)
+      if (collection !== 'all' && !next.collections.some(c => c.id === collection)) setCollection('all')
+    }
     catch (e) { setError((e as Error).message) }
     finally { setLoading(false) }
   }
-  const visible = catalog.filter(d => `${d.service_name} ${d.policy_type}`.toLowerCase().includes(search.toLowerCase()))
-  useEffect(() => { if (!visible.some(d => d.path === path)) setPath(visible[0]?.path || '') }, [search, catalog])
+  const visible = catalog.documents.filter(d => (collection === 'all' || d.collection_id === collection) && `${d.service_name} ${d.policy_type}`.toLowerCase().includes(search.toLowerCase()))
+  const selectedDocument = visible.find(d => documentKey(d) === path) || visible[0]
+  const collectionErrors = catalog.errors.filter(e => collection === 'all' || e.collection_id === collection)
 
   async function acquire(body: DocumentImportRequest) {
     setBusy(true); setError(''); setResult(null)
@@ -46,16 +54,19 @@ export function AddDocumentsView({ onImported, onOpenPolicy }: { onImported: (re
     {result && <div className="notice" role="status"><strong>{result.policy.service_name}: </strong>{result.message}<div className="actions"><button className="text-button" onClick={() => onOpenPolicy(result.policy.policy_id)}>{result.total_versions >= 2 ? 'Compare saved versions' : 'View saved policy'}</button></div></div>}
     {mode === 'archive' ? <div className="panel">
       <h2>Find policies from other services</h2>
-      <p className="muted">Browse Open Terms Archive's collection of AI services. Save recent historical versions so you can compare changes right away.</p>
-      <button className="button secondary" disabled={loading || busy} onClick={loadCatalog}>{loading ? 'Loading services...' : loaded ? 'Reload available documents' : 'Load available documents'}</button>
-      {loaded && <form onSubmit={e => { e.preventDefault(); acquire({ source: 'archive', archive_path: path, version_limit: limit }) }}>
+      <p className="muted">Browse Open Terms Archive's collections of services across industries, languages, and regions. Save recent historical versions so you can compare changes right away.</p>
+      <button className="button secondary" disabled={loading || busy} onClick={loadCatalog}>{loading ? 'Loading collections and documents...' : loaded ? 'Reload available documents' : 'Load available documents'}</button>
+      {loaded && <form onSubmit={e => { e.preventDefault(); if (selectedDocument) acquire({ source: 'archive', collection_id: selectedDocument.collection_id, archive_path: selectedDocument.path, version_limit: limit }) }}>
         <div className="form-grid">
-          <label>Find a service or document<input type="search" value={search} disabled={busy} onChange={e => setSearch(e.target.value)} placeholder="Search services or policy names"/></label>
-          <label>Versions to save<select value={limit} disabled={busy} onChange={e => setLimit(Number(e.target.value))}>{[2, 5, 10].map(n => <option key={n} value={n}>Up to {n} most recent versions</option>)}</select></label>
-          <label className="full-width">Available documents<select value={path} disabled={busy || !visible.length} onChange={e => setPath(e.target.value)}>{visible.map(d => <option key={d.path} value={d.path}>{d.service_name} — {d.policy_type}</option>)}</select></label>
+          <label>Collection<select value={collection} disabled={busy || loading} onChange={e => setCollection(e.target.value)}><option value="all">All collections</option>{catalog.collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label>Find a service or document<input type="search" value={search} disabled={busy || loading} onChange={e => setSearch(e.target.value)} placeholder="Search services or policy names"/></label>
+          <label>Versions to save<select value={limit} disabled={busy || loading} onChange={e => setLimit(Number(e.target.value))}>{[2, 5, 10].map(n => <option key={n} value={n}>Up to {n} most recent versions</option>)}</select></label>
+          <label className="full-width">Available documents<select value={selectedDocument ? documentKey(selectedDocument) : ''} disabled={busy || loading || !visible.length} onChange={e => setPath(e.target.value)}>{visible.map(d => <option key={documentKey(d)} value={documentKey(d)}>{d.service_name} - {d.policy_type} ({d.collection_name})</option>)}</select></label>
         </div>
-        <p className="muted small">{visible.length} documents match. Some documents may have only one saved version in the archive.</p>
-        <div className="form-footer"><span className="muted">Downloads documents from the archive. No AI is used.</span><button className="button primary" disabled={busy || !path}>{busy ? 'Saving historical versions...' : 'Save historical versions'}</button></div>
+        {collectionErrors.length > 0 && <div className="notice warning" role="status"><p>Some collections could not be loaded. Other available documents can still be saved. Reload to try again.</p><ul>{collectionErrors.map(e => <li key={e.collection_id}>{e.collection_name}: {e.message}</li>)}</ul></div>}
+        {!visible.length && <p className="muted" role="status">No available documents match this collection and search. Try a different collection or search term.</p>}
+        <p className="muted small">{visible.length} documents match across {collection === 'all' ? catalog.collections.length : 1} {collection === 'all' && catalog.collections.length !== 1 ? 'collections' : 'collection'}. Some documents may have only one saved version in the archive.</p>
+        <div className="form-footer"><span className="muted">Downloads documents from the archive. No AI is used.</span><button className="button primary" disabled={busy || loading || !selectedDocument}>{busy ? 'Saving historical versions...' : 'Save historical versions'}</button></div>
       </form>}
     </div> : <form className="panel" onSubmit={e => { e.preventDefault(); acquire({ source: 'web', source_url: url, service_name: service, policy_type: policyType }) }}>
       <h2>Save a policy from any service</h2>

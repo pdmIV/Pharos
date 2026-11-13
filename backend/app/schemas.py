@@ -46,6 +46,8 @@ class PolicyMetadata(BaseModel):
     repository: str | None = None
     document_path: str | None = None
     provenance: str = "real_archive"
+    collection_id: str | None = None
+    collection_name: str | None = None
 
 
 class PolicyVersionMetadata(BaseModel):
@@ -121,6 +123,7 @@ class AnalysisRequest(BaseModel):
 class DocumentImportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     source: Literal["archive", "web"]
+    collection_id: str = Field(default="genai-contrib", min_length=1, max_length=120, pattern=r"^[a-z0-9][a-z0-9-]*$")
     archive_path: str | None = Field(default=None, max_length=500)
     source_url: str | None = Field(default=None, max_length=2000)
     service_name: str | None = Field(default=None, min_length=1, max_length=120)

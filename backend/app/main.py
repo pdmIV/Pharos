@@ -105,8 +105,8 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
         return [p.metadata_json for p in db.scalars(select(Policy).order_by(Policy.id))]
 
     @app.get("/api/archive/documents")
-    def archive_documents():
-        return acquisition.catalog()
+    def archive_documents(collection_id: str | None = None):
+        return acquisition.catalog(collection_id)
 
     @app.post("/api/documents/import", response_model=DocumentImportResult, dependencies=[Depends(local_write)])
     def import_document(body: DocumentImportRequest, db=Depends(session)):
@@ -114,17 +114,7 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
 
     @app.post("/api/policies/{policy_id}/refresh", response_model=DocumentImportResult, dependencies=[Depends(local_write)])
     def refresh_document(policy_id: str, db=Depends(session)):
-        policy = db.get(Policy, policy_id)
-        if not policy:
-            raise LookupError("Policy not found.")
-        metadata = policy.metadata_json
-        if metadata.get("repository") == "https://github.com/OpenTermsArchive/genai-contrib-versions":
-            body = DocumentImportRequest(source="archive", archive_path=metadata.get("document_path"))
-        elif metadata.get("provenance") == "live_website":
-            body = DocumentImportRequest(source="web", source_url=metadata.get("source_url"), service_name=metadata.get("service_name"), policy_type=metadata.get("policy_type"))
-        else:
-            raise ValueError("This source cannot be checked online. Add its policy URL instead.")
-        return acquisition.import_document(db, body)
+        return acquisition.refresh_document(db, policy_id)
 
     @app.get("/api/policies/{policy_id}/versions", response_model=list[PolicyVersionMetadata])
     def versions(policy_id: str, db=Depends(session)):

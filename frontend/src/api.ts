@@ -1,4 +1,4 @@
-import type { ArchiveDocument, DocumentImportRequest, DocumentImportResult, Health, ModelSettings, ModelSettingsUpdate, Policy, PolicyDocument, Report, Version } from './types'
+import type { ArchiveCatalog, DocumentImportRequest, DocumentImportResult, Health, ModelSettings, ModelSettingsUpdate, Policy, PolicyDocument, Report, Version } from './types'
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -9,7 +9,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 export const api = {
   policies: () => request<Policy[]>('/policies'),
-  archiveDocuments: () => request<ArchiveDocument[]>('/archive/documents'),
+  archiveDocuments: () => request<ArchiveCatalog>('/archive/documents'),
   importDocument: (body: DocumentImportRequest) => request<DocumentImportResult>('/documents/import', body),
   refreshDocument: (id: string) => request<DocumentImportResult>(`/policies/${encodeURIComponent(id)}/refresh`, {}),
   health: () => request<Health>('/health'),

@@ -133,12 +133,12 @@ export default function App() {
     <div className="glass-atmosphere" aria-hidden="true"><span/><span/><span/></div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="masthead">
-      <a className="brand" href="#" aria-label="Pharos home" onClick={e => { e.preventDefault(); setView('dashboard') }}>
-        <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/pharos-mark.png" width="40" height="40" alt=""/></span>
-      </a>
       <nav className="primary-nav" aria-label="Main navigation">
         {NAV.map(({ id, text, Icon }) => <button key={id} className="nav-item" aria-current={view === id ? 'page' : undefined} disabled={id === 'details' && !report} onClick={() => setView(id)}><Icon size={20} strokeWidth={1.75} aria-hidden="true"/><span>{text}</span></button>)}
       </nav>
+      <a className="brand" href="#" aria-label="Pharos home" onClick={e => { e.preventDefault(); setView('dashboard') }}>
+        <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/pharos-mark.png" width="88" height="88" alt=""/></span>
+      </a>
       <div className="masthead-foot">
         <p className="masthead-note">A CSCI 1953A research prototype. Runs on this computer.</p>
         <button className="icon-button" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setDark(!dark)}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
@@ -171,7 +171,7 @@ export default function App() {
               <div className="section-heading"><h2>Policies</h2><p className="muted">Your saved policies and terms. Choose one to compare its versions.</p><button className="text-button" onClick={() => setView('add')}>Add documents from another service</button></div>
               <div className="policy-grid">{policies.map(p => <button className="policy-card" key={p.policy_id} onClick={() => selectPolicy(p.policy_id)}>
                 <span className="service-mark" aria-hidden="true">{p.service_name[0]}</span>
-                <span className="policy-text"><strong>{p.service_name}</strong><span>{p.policy_type}</span><small>{provenance(p)}</small></span>
+                <span className="policy-text"><strong>{p.service_name}</strong><span>{p.policy_type}</span><small>{p.collection_name || provenance(p)}</small></span>
                 <ChevronRight className="policy-chevron" size={20} aria-hidden="true"/>
               </button>)}</div>
             </section>

@@ -121,19 +121,73 @@ describe('historical replay', () => {
 
   it('acquires historical policies and makes them available for comparison immediately', async () => {
     const added = { ...policy, policy_id: 'other', service_name: 'Another Service' }
-    vi.mocked(api.archiveDocuments).mockResolvedValue([{ path:'Another Service/Privacy Policy.md', service_name:'Another Service', policy_type:'Privacy Policy' }])
+    vi.mocked(api.archiveDocuments).mockResolvedValue({ collections:[{ id:'genai-contrib', name:'Generative AI Contrib', repository:'https://github.com/OpenTermsArchive/genai-contrib-versions', supported:true }], documents:[{ path:'Another Service/Privacy Policy.md', service_name:'Another Service', policy_type:'Privacy Policy', collection_id:'genai-contrib', collection_name:'Generative AI Contrib' }], errors:[] })
     vi.mocked(api.importDocument).mockResolvedValue({ policy:added, added_versions:2, total_versions:2, message:'Saved 2 new versions.' })
     render(<App/>); await screen.findByText('Your first comparison starts here')
     expect(api.archiveDocuments).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name:'Add documents' }))
     fireEvent.click(screen.getByRole('button', { name:'Load available documents' }))
-    await screen.findByRole('option', { name:'Another Service — Privacy Policy' })
+    await screen.findByRole('option', { name:'Another Service - Privacy Policy (Generative AI Contrib)' })
     fireEvent.click(screen.getByRole('button', { name:'Save historical versions' }))
     await screen.findByText('Saved 2 new versions.')
-    expect(api.importDocument).toHaveBeenCalledWith({ source:'archive', archive_path:'Another Service/Privacy Policy.md', version_limit:2 })
+    expect(api.importDocument).toHaveBeenCalledWith({ source:'archive', collection_id:'genai-contrib', archive_path:'Another Service/Privacy Policy.md', version_limit:2 })
     fireEvent.click(screen.getByRole('button', { name:'Compare saved versions' }))
     await waitFor(() => expect(screen.getByLabelText('Service')).toHaveValue('Another Service'))
     expect(api.versions).toHaveBeenCalledWith('other')
+  })
+
+  it('combines collection and text filters and imports the right copy of a document', async () => {
+    vi.mocked(api.archiveDocuments).mockResolvedValue({
+      collections:[
+        { id:'genai-contrib', name:'Generative AI Contrib', repository:'https://github.com/OpenTermsArchive/genai-contrib-versions', supported:true },
+        { id:'contrib', name:'Contrib', repository:'https://github.com/OpenTermsArchive/contrib-versions', supported:true },
+      ],
+      documents:[
+        { path:'Example/Privacy Policy.md', service_name:'Example', policy_type:'Privacy Policy', collection_id:'genai-contrib', collection_name:'Generative AI Contrib' },
+        { path:'Example/Privacy Policy.md', service_name:'Example', policy_type:'Privacy Policy', collection_id:'contrib', collection_name:'Contrib' },
+        { path:'Other/Terms of Service.md', service_name:'Other', policy_type:'Terms of Service', collection_id:'contrib', collection_name:'Contrib' },
+      ], errors:[],
+    })
+    vi.mocked(api.importDocument).mockResolvedValue({ policy, added_versions:2, total_versions:2, message:'Saved 2 new versions.' })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Add documents' }))
+    fireEvent.click(screen.getByRole('button', { name:'Load available documents' }))
+    await screen.findByLabelText('Collection')
+    expect(within(screen.getByLabelText('Available documents')).getAllByRole('option')).toHaveLength(3)
+    fireEvent.change(screen.getByLabelText('Collection'), { target:{ value:'contrib' } })
+    expect(within(screen.getByLabelText('Available documents')).getAllByRole('option')).toHaveLength(2)
+    fireEvent.change(screen.getByLabelText('Find a service or document'), { target:{ value:'Example' } })
+    expect(within(screen.getByLabelText('Available documents')).getAllByRole('option')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name:'Save historical versions' }))
+    await screen.findByText('Saved 2 new versions.')
+    expect(api.importDocument).toHaveBeenCalledWith({ source:'archive', collection_id:'contrib', archive_path:'Example/Privacy Policy.md', version_limit:2 })
+    fireEvent.change(screen.getByLabelText('Collection'), { target:{ value:'all' } })
+    expect(within(screen.getByLabelText('Available documents')).getAllByRole('option')).toHaveLength(2)
+    fireEvent.change(screen.getByLabelText('Find a service or document'), { target:{ value:'missing document' } })
+    expect(screen.getByRole('button', { name:'Save historical versions' })).toBeDisabled()
+    expect(screen.getByText(/No available documents match/)).toBeInTheDocument()
+  })
+
+  it('keeps collection failures visible while allowing successful collections to be used', async () => {
+    vi.mocked(api.archiveDocuments).mockResolvedValue({
+      collections:[
+        { id:'genai-contrib', name:'Generative AI Contrib', repository:'https://github.com/OpenTermsArchive/genai-contrib-versions', supported:true },
+        { id:'contrib', name:'Contrib', repository:'https://github.com/OpenTermsArchive/contrib-versions', supported:true },
+      ],
+      documents:[{ path:'Example/Privacy Policy.md', service_name:'Example', policy_type:'Privacy Policy', collection_id:'genai-contrib', collection_name:'Generative AI Contrib' }],
+      errors:[{ collection_id:'contrib', collection_name:'Contrib', message:'Could not reach this archive.' }],
+    })
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name:'Add documents' }))
+    fireEvent.click(screen.getByRole('button', { name:'Load available documents' }))
+    await screen.findByText('Contrib: Could not reach this archive.')
+    expect(screen.getByRole('button', { name:'Save historical versions' })).toBeEnabled()
+    fireEvent.change(screen.getByLabelText('Collection'), { target:{ value:'contrib' } })
+    expect(screen.getByRole('button', { name:'Save historical versions' })).toBeDisabled()
+    expect(screen.getByRole('option', { name:'Contrib' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Collection'), { target:{ value:'genai-contrib' } })
+    expect(screen.queryByText('Contrib: Could not reach this archive.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name:'Save historical versions' })).toBeEnabled()
   })
 
   it('saves a current policy URL and explains why a single version cannot be compared', async () => {
