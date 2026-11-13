@@ -1,6 +1,6 @@
 ![Pharos: Your privacy, in focus. Understand changes in the fine print.](docs/assets/pharos-banner.png)
 
-A local research prototype for **Automated Solution for Better Visibility of Terms of Service Changes**. Select two real archived policies, inspect deterministic clause changes, and optionally request an evidence-validated AI interpretation.
+A local research prototype for an **Automated Solution for Better Visibility of Terms of Service Changes**. Select two real archived policies, inspect deterministic clause changes, and optionally request an evidence-validated AI interpretation.
 
 React + TypeScript + Vite + Tailwind · FastAPI + SQLAlchemy + SQLite · Python difflib · HTTPX + BeautifulSoup.
 
