@@ -5,7 +5,7 @@ import type { useAppearance } from '../appearance'
 const TINTS = [{ name:'Ocean', hue:215 }, { name:'Violet', hue:270 }, { name:'Rose', hue:335 }, { name:'Amber', hue:38 }, { name:'Mint', hue:158 }]
 
 export function AppearanceControls({ appearance }: { appearance: ReturnType<typeof useAppearance> }) {
-  const { dark, setDark, hue, setHue, opacity, setOpacity, reset } = appearance
+  const { look, setLook, dark, setDark, hue, setHue, opacity, setOpacity, reset } = appearance
   const container = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
 
@@ -22,7 +22,11 @@ export function AppearanceControls({ appearance }: { appearance: ReturnType<type
   return <details className="appearance-controls" ref={container}>
     <summary className="appearance-trigger" ref={summary}><Palette size={17} aria-hidden="true"/><span>Appearance</span><ChevronDown size={14} aria-hidden="true"/></summary>
     <section className="appearance-popover" aria-label="Glass appearance">
-      <div className="appearance-heading"><div><p className="appearance-eyebrow">MAKE IT YOURS</p><h2>Liquid glass</h2></div><span className="glass-sample" aria-hidden="true"/></div>
+      <div className="appearance-heading"><div><p className="appearance-eyebrow">MAKE IT YOURS</p><h2>{look === 'sleek' ? 'Sleek' : 'Liquid glass'}</h2></div><span className="glass-sample" aria-hidden="true"/></div>
+      <div className="appearance-modes" role="group" aria-label="Style">
+        <button aria-pressed={look === 'sleek'} onClick={() => setLook('sleek')}>Sleek</button>
+        <button aria-pressed={look === 'glass'} onClick={() => setLook('glass')}>Liquid glass</button>
+      </div>
       <div className="appearance-modes" role="group" aria-label="Color mode">
         <button aria-pressed={!dark} onClick={() => setDark(false)}><Sun size={17} aria-hidden="true"/>Light</button>
         <button aria-pressed={dark} onClick={() => setDark(true)}><Moon size={17} aria-hidden="true"/>Dark</button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronRight, FileClock, Files, GitCompareArrows, LayoutDashboard, Moon, Plus, Settings, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, FileClock, Files, GitCompareArrows, LayoutDashboard, Moon, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react'
 import { api } from './api'
 import type { Change, DocumentImportResult, Health, Policy, Report, Version } from './types'
 import { date, ReportView } from './components/ReportView'
@@ -10,6 +10,7 @@ import { SavedDocument } from './components/SavedDocument'
 import { label, topics } from './topics'
 import { useAppearance } from './appearance'
 import { AppearanceControls } from './components/AppearanceControls'
+import { HeroSearch, Kbd } from './components/HeroSearch'
 
 type View = 'dashboard' | 'replay' | 'details' | 'settings' | 'add'
 
@@ -74,7 +75,14 @@ export default function App() {
   const service = selected?.service_name || ''
   const services = [...new Set(policies.map(p => p.service_name))]
 
+  const [searchSignal, setSearchSignal] = useState(0)
+  const openSearch = () => { setView('dashboard'); setSearchSignal(n => n + 1) }
   useEffect(() => { window.scrollTo(0, 0) }, [view])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch() } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   useEffect(() => {
     let alive = true
     Promise.all([api.policies(), api.health(), api.recent()]).then(([p, h, r]) => {
@@ -147,9 +155,14 @@ export default function App() {
 
     <div className="main-shell">
       <main id="main">
-        <div className="workspace-toolbar"><span className="workspace-label"><span className="workspace-dot"/>Your privacy, in focus | Pharos AI</span><AppearanceControls appearance={appearance}/></div>
+        <div className="workspace-toolbar"><span className="workspace-label"><span className="workspace-dot"/>Your privacy, in focus | Pharos AI</span><button className="toolbar-search" onClick={openSearch} aria-label="Search policies and reports"><Search size={16} aria-hidden="true"/><span>Search…</span><Kbd/></button><AppearanceControls appearance={appearance}/></div>
         {view === 'dashboard' ? <section className="hero">
-          <div className="hero-copy">{heading}<div className="hero-actions"><button className="button primary" onClick={() => setView('replay')}>Start a comparison</button>{excerpt && <button className="button secondary" onClick={() => openReport(excerpt.report)}>Open latest report</button>}</div></div>
+          <div className="hero-copy">
+            {!loading && <button className="hello-pill" onClick={() => setView('replay')}>Tracking {policies.length} {policies.length === 1 ? 'policy' : 'policies'} across {services.length} {services.length === 1 ? 'service' : 'services'}<span className="hello-chevron" aria-hidden="true"><ChevronRight size={14}/></span></button>}
+            {heading}
+            <HeroSearch policies={policies} recent={recent} focusSignal={searchSignal} onOpenPolicy={selectPolicy} onOpenReport={openReport} onAddDocuments={() => setView('add')} onSettings={() => setView('settings')}/>
+            <div className="hero-actions"><button className="button primary" onClick={() => setView('replay')}>Start a comparison</button>{excerpt && <button className="button secondary" onClick={() => openReport(excerpt.report)}>Open latest report</button>}</div>
+          </div>
           {excerpt && <figure className="redline">
             <figcaption><strong>{excerpt.report.policy.service_name}, {excerpt.report.policy.policy_type}</strong><span>{date(excerpt.report.old_version.timestamp)} to {date(excerpt.report.new_version.timestamp)}</span></figcaption>
             <blockquote><RedlineText oldText={stripBullet(excerpt.change.old_text)} newText={stripBullet(excerpt.change.new_text)}/></blockquote>

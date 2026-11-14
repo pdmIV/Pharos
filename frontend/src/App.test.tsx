@@ -87,6 +87,36 @@ describe('historical replay', () => {
     expect(screen.getByRole('button', { name:'Use light theme' })).toBeInTheDocument()
   })
 
+  it('defaults to the sleek look and switches to liquid glass and back', async () => {
+    const first = render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    expect(document.documentElement.dataset.look).toBe('sleek')
+    fireEvent.click(screen.getByText('Appearance'))
+    fireEvent.click(screen.getByRole('button', { name: 'Liquid glass' }))
+    expect(document.documentElement.dataset.look).toBe('glass')
+    expect(localStorage.getItem('look')).toBe('glass')
+    first.unmount()
+    render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    expect(document.documentElement.dataset.look).toBe('glass')
+  })
+
+  it('searches policies from the hero and opens the top match on Enter', async () => {
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    const search = screen.getByRole('searchbox', { name: 'Search policies, reports and topics' })
+    fireEvent.change(search, { target: { value: 'privacy' } })
+    expect(screen.getByRole('button', { name: /Example, Privacy Policy\s*Compare versions/ })).toBeInTheDocument()
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(await screen.findByLabelText('Updated version')).toBeInTheDocument()
+  })
+
+  it('focuses the search from another page with Ctrl+K', async () => {
+    render(<App/>); await screen.findByText('Your first comparison starts here')
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(await screen.findByRole('searchbox', { name: 'Search policies, reports and topics' })).toHaveFocus()
+  })
+
   it('updates glass tint and opacity live and restores appearance after remounting', async () => {
     const first = render(<App/>)
     await screen.findByText('Your first comparison starts here')
