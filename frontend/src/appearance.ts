@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react'
 
 export const DEFAULT_HUE = 215
 export const DEFAULT_OPACITY = 62
+export const DEFAULT_THEME = 'dark'
 
 function savedNumber(key: string, fallback: number, min: number, max: number) {
   try {
@@ -12,7 +13,7 @@ function savedNumber(key: string, fallback: number, min: number, max: number) {
 }
 
 export function useAppearance() {
-  const [dark, setDark] = useState(() => { try { return localStorage.getItem('theme') === 'dark' } catch { return false } })
+  const [dark, setDark] = useState(() => { try { return (localStorage.getItem('theme') || DEFAULT_THEME) !== 'light' } catch { return true } })
   const [hue, setHue] = useState(() => savedNumber('glass-hue', DEFAULT_HUE, 0, 360))
   const [opacity, setOpacity] = useState(() => savedNumber('glass-opacity', DEFAULT_OPACITY, 20, 100))
 

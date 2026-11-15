@@ -10,7 +10,7 @@ import json
 
 
 def test_real_replay_end_to_end_and_restart(tmp_path):
-    settings = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'api.db'}", ai_enabled=False)
+    settings = Settings(_env_file=None, seed_examples=False, database_url=f"sqlite:///{tmp_path / 'api.db'}", ai_enabled=False)
     app = create_app(settings)
     with TestClient(app) as client:
         assert client.get('/api/health').json()['ai_enabled'] is False
@@ -56,7 +56,7 @@ def test_immutable_storage_keeps_identical_versions(tmp_path, document):
 
 
 def test_api_validated_model_interpretation_and_audit_retrieval(tmp_path):
-    settings = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'llm-api.db'}", ai_enabled=True, llm_endpoint="https://model.example.test/chat/completions", llm_model="controlled-model")
+    settings = Settings(_env_file=None, seed_examples=False, database_url=f"sqlite:///{tmp_path / 'llm-api.db'}", ai_enabled=True, llm_endpoint="https://model.example.test/chat/completions", llm_model="controlled-model")
     class Model:
         calls = 0
         def analyze(self, payload, correction=None):

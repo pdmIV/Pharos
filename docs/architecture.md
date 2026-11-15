@@ -2,6 +2,12 @@
 
 The application is a local modular monolith: FastAPI, synchronous SQLAlchemy sessions, SQLite, and a React/TypeScript/Vite/Tailwind interface. It deliberately has no scheduler, external notifications, authentication service, worker queue, or distributed infrastructure.
 
+## Reproducible installation
+
+The Vite build records a SHA-256 fingerprint of frontend source, public assets, and build configuration in `dist/build-info.json`, and exposes the same build ID in the app footer. Fingerprinting normalizes text line endings for Windows/Linux parity. `scripts/check_install.py` independently verifies the fingerprint, the current Pharos HTML title, and all referenced assets. Launchers run these checks, reject an occupied port, print the checkout path/revision/build ID, and explicitly select their own `backend` directory. HTML entry documents are served with `Cache-Control: no-store`.
+
+New browser profiles default to dark liquid glass; saved appearance preferences still win. A checksum-verified public example workspace supplies nineteen versions across seven policies and five services, seven saved comparisons, and forty-eight citation-checked explanations. It seeds an empty database or upgrades the untouched original ten-snapshot workspace. Other existing workspaces are preserved. `SEED_EXAMPLES=false` disables this seed. Model credentials, settings, cached provider payloads, and raw request/response audits are excluded from the fixture. Seeded explanations have explicit bundled-example provenance in their audit metadata and do not occupy the live provider cache namespace.
+
 ## Processing boundary
 
 ```mermaid

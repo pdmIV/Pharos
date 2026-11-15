@@ -219,7 +219,7 @@ export default function App() {
           {view === 'add' && <AddDocumentsView onImported={imported} onOpenPolicy={selectPolicy}/>}
           {view === 'settings' && <SettingsView onSaved={settings => setHealth({ status: 'ok', ai_enabled: settings.enabled, ai_configured: settings.ready, model: settings.model || null })}/>}
         </>}
-        <footer className="page-footer"><p>An experiment in more understandable policies. This is not legal advice.</p><p>Local prototype. No scheduled monitoring.</p></footer>
+        <footer className="page-footer"><p>An experiment in more understandable policies. This is not legal advice.</p><p>Pharos · Build {__PHAROS_BUILD__.source_hash.slice(0, 12)}</p></footer>
       </main>
     </div>
   </div>

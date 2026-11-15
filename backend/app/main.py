@@ -15,6 +15,7 @@ from app.models import AnalysisResult, ChangeEvent, Policy, PolicyVersion, Servi
 from app.providers.archive import SnapshotProvider
 from app.schemas import AnalysisRecord, AnalysisRequest, DocumentImportRequest, DocumentImportResult, PolicyDocument, PolicyVersionMetadata, ReplayReport, ReplayRequest
 from app.services.acquisition import DocumentAcquisition
+from app.services.examples import seed_examples
 from app.services.pipeline import analyze_report, replay
 from app.services.settings import LLMSettingsUpdate, LLMSettingsView, SettingsStore, is_configured, origin
 
@@ -33,6 +34,8 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
         # Offline and idempotent: startup never reaches the network or an LLM.
         provider = SnapshotProvider()
         with sessions.begin() as db:
+            if settings.seed_examples:
+                seed_examples(db, ROOT / 'data' / 'examples')
             for policy in provider.list_policies():
                 for version in provider.list_versions(policy.policy_id):
                     save_document(db, provider.get_version(policy.policy_id, version.version_id))
@@ -43,6 +46,13 @@ def create_app(settings: Settings | None = None, analysis_provider=None, setting
     app.state.sessions = sessions
     app.state.settings = settings
     app.state.settings_store = runtime_settings
+
+    @app.middleware('http')
+    async def fresh_entry_document(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path in ('/', '/index.html', '/build-info.json'):
+            response.headers['Cache-Control'] = 'no-store'
+        return response
 
     def session():
         with sessions.begin() as db:

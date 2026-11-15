@@ -8,13 +8,21 @@ React + TypeScript + Vite + Tailwind · FastAPI + SQLAlchemy + SQLite · Python 
 
 Prerequisites: Python 3.11+, Node 24 (or Node 22.12+ within the 22.x line), npm, and Git for the optional Git importer/tests. Verified here with Python 3.14.3 and Node 24.14.0.
 
-From the repository root:
+Clone the current `main` branch, then install from that checkout. Renaming the repository does not change application files; the old **Terms Observatory** interface means an older build or server is being opened.
+
+```powershell
+git clone --branch main https://github.com/pdmIV/Pharos.git
+Set-Location Pharos
+git log -1 --oneline
+```
+
+For an existing clone, first stop its running server, then run `git switch main` and `git pull --ff-only`. Preserve any local work before switching branches. From the repository root:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock
 .\.venv\Scripts\python.exe -m pip install --no-deps -e ./backend
-Copy-Item .env.example .env
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 Set-Location frontend
 npm.cmd ci
 npm.cmd run build
@@ -30,7 +38,11 @@ Open [the local application](http://127.0.0.1:8000). Interactive API documentati
 
 `pip install -e './backend[test]'` resolves compatible dependencies instead of using the verified lock. All setup and development commands assume the repository root as working directory; the startup scripts find that directory automatically.
 
-The app imports **10 complete real captures, 3 policies, 2 services** from the checked-in snapshot bundle. First startup is offline and requires no API key. SQLite is created at `data/tos-monitor.db`. Old versions and reports persist after restart. No synthetic explanations or significance scores appear as historical findings.
+New workspaces open with the desktop example dashboard: **7 real policies, 5 services, 19 versions, 7 saved comparisons, 100 textual changes, and 48 evidence-checked explanations**. These are bundled public policy captures and previously saved comparisons, not new AI calls. AI starts disabled and requires your own key for new explanations. First startup is offline. The example pack contains no API key, `.env`, provider request/response logs, or model configuration. Its checksum is in `data/examples/manifest.json`.
+
+SQLite is created at `data/tos-monitor.db`. Existing workspaces are preserved; an untouched older installation containing only the original ten snapshots is upgraded to the example dashboard. Set `SEED_EXAMPLES=false` before first startup if you prefer only the original ten captures across three policies and two services. Old versions and reports persist after restart.
+
+The default appearance is dark liquid glass, with the courtyard lighthouse logo above the sidebar footer and the updated favicon. Existing browser appearance choices are preserved. Change them through **Appearance**.
 
 ## Quick start (macOS / Linux)
 
@@ -48,6 +60,8 @@ npm run build
 cd ..
 bash scripts/start.sh
 ```
+
+For a new checkout, use `git clone --branch main https://github.com/pdmIV/Pharos.git` first. The launchers verify that the frontend matches the source, check its assets including the favicon, report the checkout path and build ID, and refuse to launch over an occupied port. Both launchers explicitly load this checkout's backend.
 
 Open [the local application](http://127.0.0.1:8000) and stop it with Ctrl+C. For later launches, run `bash scripts/start.sh`; you do not need to activate the virtual environment. An optional port is accepted, for example `bash scripts/start.sh 8080`. The script works with paths containing spaces, locates the project from its own path, checks for the virtual environment and built frontend, and starts the server on loopback only. It does not install dependencies or change your `.env`.
 
@@ -144,6 +158,18 @@ Use any compatible chat-completions JSON endpoint; local `http://127.0.0.1:...` 
 Set optional input/output prices per million tokens to record cost estimates. Empty pricing values mean unknown cost. `LLM_MAX_CHANGES`, `LLM_MAX_INPUT_CHARS` and request timeouts bound work. Invalid citations/schema receive one retry, then remain unavailable. Provider authentication, access, quota and unsupported-parameter errors are shown with safe diagnostics and are not repeated across every clause. Temporary provider failures get at most one retry before the batch stops. Validation establishes exact source references, not factual correctness of conclusions. A real `gpt-6-luna` replay produced 12 citation-validated interpretations; independent explanation accuracy remains unmeasured.
 
 ## Development and verification
+
+### If a fresh install opens an older interface
+
+1. Stop all previous servers using port 8000. A failed new launch can leave you viewing a different server already running there.
+2. Confirm this checkout with `git remote -v`, `git branch --show-current`, and `git log -1 --oneline`. Use the current `main` branch of `pdmIV/Pharos`.
+3. Rebuild with `cd frontend`, `npm ci`, and `npm run build`, then return to the repository root and start the app.
+4. Hard-refresh the browser with Ctrl+Shift+R. If necessary, open a private window. The HTML entry point is now served with `Cache-Control: no-store`.
+5. Compare the **Build** identifier at the bottom of the app with the startup output. `python scripts/check_install.py` verifies the source/build match without starting a server.
+
+Built files in `frontend/dist` are generated from tracked source and are intentionally not committed. Your database, AI key, and browser storage are local state. The bundled example workspace reproduces the public desktop dashboard without publishing private settings.
+
+### Run and test
 
 Run the backend in one terminal and Vite in another:
 

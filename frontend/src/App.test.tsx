@@ -14,6 +14,7 @@ const report: Report = { id: 'report1', status: 'completed', created_at: '2025-0
 
 beforeEach(() => {
   vi.resetAllMocks(); localStorage.clear()
+  localStorage.setItem('theme', 'light')
   vi.mocked(api.policies).mockResolvedValue([policy])
   vi.mocked(api.health).mockResolvedValue({ status: 'ok', ai_enabled: false, ai_configured: false, model: null })
   vi.mocked(api.recent).mockResolvedValue([])
@@ -76,6 +77,14 @@ describe('historical replay', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBe('dark')
     await screen.findByText('Your first comparison starts here')
+  })
+
+  it('opens a new browser in the dark glass theme', async () => {
+    localStorage.removeItem('theme')
+    render(<App/>)
+    await screen.findByText('Your first comparison starts here')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(screen.getByRole('button', { name:'Use light theme' })).toBeInTheDocument()
   })
 
   it('updates glass tint and opacity live and restores appearance after remounting', async () => {

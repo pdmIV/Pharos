@@ -2,6 +2,16 @@
 
 November 12, 2026
 
+## November 15 installation parity update
+
+The laptop screenshot matched the earlier Terms Observatory interface in commit `3818799`. The desktop checkout was clean at `62ca8ff`, and a fresh build of that checkout was byte-identical to its served assets. The repository rename alone did not account for the difference; an older checkout, build, cached page, or already-running server remained possible. Live GitHub verification was blocked by this environment's network access.
+
+Added source/build fingerprint checks, explicit backend selection in both launchers, an occupied-port check, cache prevention for entry HTML, a visible frontend build ID, current-main clone instructions, and dark glass defaults for new browser profiles. A sanitized public example fixture recreates the populated desktop dashboard without copying credentials or provider request/response logs. Existing workspaces remain intact.
+
+Tailwind utility detection now scans only the app source. Its previous automatic scan could pick up unrelated workspace files and produce different CSS on different computers.
+
+Verification: 92 backend unit tests and 19 frontend tests passed. An isolated copy seeded five services, seven policies, nineteen versions, seven comparisons, and forty-eight validated explanations, with AI disabled and no copied credentials. Installed frontend dependency versions were checked against the lockfile. A normal production build in the isolated copy produced byte-identical JavaScript and CSS to the desktop build, and both passed the startup asset/fingerprint check. HTTP integration tests remain constrained by this environment's loopback/asyncio socket restrictions.
+
 ## Completed functionality
 
 Built a working local vertical slice in the previously empty repository. FastAPI and SQLAlchemy persist complete original/normalized policy versions, source metadata, immutable hashes, change events, clause evidence and interpretation audits. The default offline bundle includes ten real commit-pinned Open Terms Archive captures covering Claude.ai Privacy Policy, Claude.ai Terms of Service and GitHub Copilot's general GitHub Privacy Policy.

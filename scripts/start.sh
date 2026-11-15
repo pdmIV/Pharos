@@ -41,5 +41,6 @@ if [[ ! -f "$PROJECT_ROOT/frontend/dist/index.html" ]]; then
 fi
 
 cd -- "$PROJECT_ROOT"
+"$PYTHON" "$SCRIPT_DIR/check_install.py" --port "$PORT"
 printf 'Pharos: http://127.0.0.1:%s\n' "$PORT"
-exec "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT"
+exec "$PYTHON" -m uvicorn app.main:app --app-dir "$PROJECT_ROOT/backend" --host 127.0.0.1 --port "$PORT"

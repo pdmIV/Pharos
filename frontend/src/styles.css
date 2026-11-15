@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Scope utility detection to app source so workspace data cannot alter builds. */
+@import "tailwindcss" source("./");
 
 /* ------------------------------------------------------------------
    Pharos design tokens
